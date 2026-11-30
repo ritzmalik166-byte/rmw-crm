@@ -1,6 +1,6 @@
 'use client';
 import {
-  LayoutDashboard, UserPlus, Users, ShieldCheck, KeyRound, Building2, UsersRound, Globe, Plug, Tags, Settings, MonitorSmartphone, ScrollText, Activity, BarChart3, Megaphone, Radio, Bot, Headphones,
+  LayoutDashboard, UserPlus, Users, ShieldCheck, KeyRound, Building2, UsersRound, Globe, Plug, Tags, Settings, MonitorSmartphone, ScrollText, Activity, BarChart3, Megaphone, Radio, Bot, Headphones, CreditCard,
 } from 'lucide-react';
 import { AreaShell } from '@/components/layout/AppShell';
 
@@ -31,6 +31,7 @@ const NAV = [
     { href: '/super-admin/call-recordings', label: 'Call recordings', icon: Headphones, perm: 'aicall.view' },
     { href: '/super-admin/notifications', label: 'Notifications', icon: Megaphone },
     { href: '/super-admin/settings', label: 'System settings', icon: Settings },
+    { href: '/super-admin/billing', label: 'Plan & billing', icon: CreditCard },
     { href: '/super-admin/audit-logs', label: 'Activity log', icon: ScrollText },
   ] },
 ];

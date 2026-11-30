@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Palette, Bell, LogOut, Menu, Settings, ShieldCheck, LayoutGrid, Briefcase, X, Loader2, ShieldAlert, Home, Users2, CalendarClock, Search, SunMedium, ChevronDown, CheckCheck, Sparkles, PanelLeftClose, PanelLeftOpen, ChevronRight, Check, ArrowLeft } from 'lucide-react';
+import { Palette, Bell, LogOut, Menu, Settings, ShieldCheck, LayoutGrid, Briefcase, X, Loader2, ShieldAlert, Home, Users2, CalendarClock, Search, SunMedium, ChevronDown, CheckCheck, Sparkles, PanelLeftClose, PanelLeftOpen, ChevronRight, Check, ArrowLeft, Crown } from 'lucide-react';
 import { RoleBadge } from '@/components/ui/badge';
 import { ActivityLoader } from '@/components/layout/ActivityLoader';
 import { AckReminder } from '@/components/leads/AckReminder';
@@ -595,6 +595,13 @@ function Shell({ area, nav, children }) {
                 className="hidden h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-[0_1px_2px_rgb(16_24_40/0.06)] sm:flex">
                 <SunMedium className="h-[20px] w-[20px]" strokeWidth={1.9} />
               </button>
+              {me?.areas?.crm && !me?.pro && (
+                <Link href="/crm/upgrade" onClick={navigate('/crm/upgrade')} title="Upgrade to Pro"
+                  className="flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 px-3 text-sm font-semibold text-slate-900 shadow-sm hover:from-amber-300 hover:to-amber-400">
+                  <Crown className="h-4 w-4" /><span className="hidden sm:inline">Get Pro</span>
+                </Link>
+              )}
+              {me?.pro && <span className="hidden items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 sm:flex"><Crown className="h-3.5 w-3.5" />Pro</span>}
               <NotificationBell />
               <span aria-hidden className="mx-2 hidden h-8 w-px bg-slate-200 lg:block" />
               <DropdownMenu modal={false}>

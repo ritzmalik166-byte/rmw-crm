@@ -34,8 +34,8 @@ function OtpStep({ info, onBack, onDone }) {
     e.preventDefault();
     setError(''); setBusy(true);
     try {
-      await api('/auth/otp/verify', { method: 'POST', body: { otp, trustDevice: trust, trustDays: Number(days || cfg?.trustedDeviceDefault) } });
-      await onDone(); // stay busy while redirecting
+      const r = await api('/auth/otp/verify', { method: 'POST', body: { otp, trustDevice: trust, trustDays: Number(days || cfg?.trustedDeviceDefault) } });
+      await onDone(r); // stay busy while redirecting
     } catch (err) {
       setError(apiMessage(err));
       setBusy(false);
@@ -105,6 +105,10 @@ function LoginInner() {
   const [mobile, setMobile] = useState('');
   const [otpInfo, setOtpInfo] = useState(null);
   const [error, setError] = useState('');
+  const [signedOutReason, setSignedOutReason] = useState('');
+  useEffect(() => {
+    try { const m = sessionStorage.getItem('crm:signedOutReason'); if (m) { setSignedOutReason(m); sessionStorage.removeItem('crm:signedOutReason'); } } catch { /* storage blocked */ }
+  }, []);
   const [failures, setFailures] = useState(0);
   const [busy, setBusy] = useState(false);
 
@@ -114,8 +118,11 @@ function LoginInner() {
   }, []);
   useEffect(() => { if (!otpEnabled && mode === 'otp') setMode('password'); }, [otpEnabled, mode]);
 
-  const done = async () => {
-    try { sessionStorage.setItem('crm:justLoggedIn', '1'); } catch { /* storage blocked */ }
+  const done = async (r) => {
+    try {
+      sessionStorage.setItem('crm:justLoggedIn', '1');
+      if (r?.displacedSessions?.length) sessionStorage.setItem('crm:displacedSessions', JSON.stringify({ displaced: r.displacedSessions, limit: r.sessionLimit }));
+    } catch { /* storage blocked */ }
     await qc.invalidateQueries({ queryKey: ['me'] });
     router.replace(safeNext(params.get('next')));
   };
@@ -128,7 +135,7 @@ function LoginInner() {
     try {
       try { if (remember) localStorage.setItem(EMAIL_KEY, email.trim()); else localStorage.removeItem(EMAIL_KEY); } catch { /* storage blocked */ }
       const r = await api('/auth/login', { method: 'POST', body: { email: email.trim(), password } });
-      if (r.requiresOtp) { setOtpInfo(r); setBusy(false); } else await done(); // stay busy while redirecting
+      if (r.requiresOtp) { setOtpInfo(r); setBusy(false); } else await done(r); // stay busy while redirecting
     } catch (err) { setError(apiMessage(err)); setFailures((n) => n + 1); setPassword(''); setBusy(false); }
   };
 
@@ -158,7 +165,9 @@ function LoginInner() {
       description={mode === 'otp' ? "We'll text a one-time code to your registered number." : 'Welcome back. Enter your work email and password.'}
       footer={<>New to the team? <Link href="/register" className="font-semibold text-primary hover:underline">Request an account</Link></>}
     >
-      {params.get('next') && <Notice tone="info" className="mb-4">Your session ended. Sign in to continue where you left off.</Notice>}
+      {signedOutReason
+        ? <Notice tone="warning" className="mb-4">{signedOutReason} Sign in again to use the CRM on this device.</Notice>
+        : params.get('next') && <Notice tone="info" className="mb-4">Your session ended. Sign in to continue where you left off.</Notice>}
       <FormError message={error} />
       {failures >= 2 && mode === 'password' && (
         <Notice tone="warning" className="mt-3">Having trouble? <Link href="/forgot-password" className="font-medium underline">Reset your password</Link>. Repeated failed attempts may lock the account for a while.</Notice>

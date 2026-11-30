@@ -50,7 +50,7 @@ export async function api(path, { method = 'GET', body, signal, raw = false } = 
   if (!res.ok || json?.success === false) {
     const err = new ApiError(json?.message || `Request failed (${res.status})`, { status: res.status, errorCode: json?.errorCode, details: json?.details });
     if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/auth/')) {
-      window.dispatchEvent(new CustomEvent('crm:unauthorized'));
+      window.dispatchEvent(new CustomEvent('crm:unauthorized', { detail: { errorCode: json?.errorCode, message: json?.message } }));
     }
     throw err;
   }

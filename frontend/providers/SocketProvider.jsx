@@ -101,11 +101,34 @@ export function SocketProvider({ children }) {
       const names = { 'lead.channel.client': 'Client Leads', 'lead.channel.meta': 'Meta Leads' };
       if (p?.added?.length) toast.success(`You now have access to ${p.added.map((c) => names[c] || c).join(' and ')}`);
     });
-    socket.on('FORCE_LOGOUT', () => {
+    socket.on('FORCE_LOGOUT', (p) => {
       qc.clear();
-      toast.error('You were signed out', { description: 'This session was ended from another device or by an administrator.' });
+      if (p?.reason === 'SIGNED_IN_ELSEWHERE') {
+        const msg = `Your account was signed in on ${p.device || 'another device'}, so you were signed out here.`;
+        try { sessionStorage.setItem('crm:signedOutReason', msg); } catch { /* storage blocked */ }
+        toast.error('Signed in on another device', { description: msg, duration: 10000 });
+      } else {
+        toast.error('You were signed out', { description: 'This session was ended from another device or by an administrator.' });
+      }
       router.replace('/login');
     });
+
+    // Just signed in here and another device was signed out to make room: say where.
+    try {
+      const raw = sessionStorage.getItem('crm:displacedSessions');
+      if (raw) {
+        sessionStorage.removeItem('crm:displacedSessions');
+        const { displaced, limit } = JSON.parse(raw);
+        if (displaced?.length) {
+          const where = displaced.map((d) => d.device).join(', ');
+          toast.success('Signed in successfully', {
+            duration: 12000,
+            description: `Your account was already active on ${where}. We signed you out there and signed you in here.${limit === 1 ? ' Get Pro to stay signed in on up to 4 devices.' : ''}`,
+            action: limit === 1 ? { label: 'Get Pro', onClick: () => router.push('/crm/upgrade') } : undefined,
+          });
+        }
+      }
+    } catch { /* storage blocked */ }
 
     return () => {
       clearInterval(heartbeat);

@@ -311,7 +311,12 @@ export function SystemHealth() {
 /* ---------------- Settings ---------------- */
 const SETTING_META = {
   'auth.session_idle_minutes': { label: 'Session idle timeout (minutes)', type: 'number' },
-  'auth.session_absolute_days': { label: 'Maximum session length (days)', type: 'number' },
+  'auth.session_absolute_days': { label: 'Session length (days, renewed while active)', type: 'number' },
+  'billing.plan': { label: 'Plan (set automatically by Razorpay payments; change by hand only for offline payments)', type: 'select', options: [['FREE', 'Free: 1 device per user'], ['PRO', 'Pro: multi-device login']] },
+  'auth.max_sessions_free': { label: 'Devices per user on Free', type: 'number' },
+  'auth.max_sessions_pro': { label: 'Devices per user on Pro', type: 'number' },
+  'billing.pro_price_monthly': { label: 'Pro price, monthly billing (INR per user per month, excl. GST)', type: 'number' },
+  'billing.pro_price_annual': { label: 'Pro price, annual billing (INR per user per month, excl. GST)', type: 'number' },
   'auth.trusted_device_default_days': { label: 'Default trusted-device period (days)', type: 'number' },
   'auth.trusted_device_days_options': { label: 'Trusted-device options (days, comma separated)', type: 'list' },
   'auth.password_reset_ttl_minutes': { label: 'Password reset link lifetime (minutes)', type: 'number' },
@@ -325,7 +330,7 @@ export function SettingsForm({ canEdit }) {
   const [draft, setDraft] = useState(null);
   useEffect(() => { if (data) setDraft(data); }, [data]);
   const m = useMutation({
-    mutationFn: () => api('/super-admin/settings', { method: 'PUT', body: { settings: draft } }),
+    mutationFn: () => api('/super-admin/settings', { method: 'PUT', body: { settings: Object.fromEntries(Object.keys(SETTING_META).map((k) => [k, draft[k]])) } }),
     onSuccess: () => { toast.success('Settings saved'); qc.invalidateQueries({ queryKey: ['admin', 'settings'] }); },
     onError: (e) => toast.error(apiMessage(e)),
   });

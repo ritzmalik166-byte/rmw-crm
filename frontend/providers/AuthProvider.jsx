@@ -22,8 +22,11 @@ export function AuthProvider({ children }) {
   });
 
   useEffect(() => {
-    const onUnauthorized = () => {
+    const onUnauthorized = (e) => {
       qc.clear();
+      if (e?.detail?.errorCode === 'SESSION_REPLACED') {
+        try { sessionStorage.setItem('crm:signedOutReason', e.detail.message || ''); } catch { /* storage blocked */ }
+      }
       if (!PUBLIC_PATHS.some((p) => window.location.pathname.startsWith(p))) {
         router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       }
