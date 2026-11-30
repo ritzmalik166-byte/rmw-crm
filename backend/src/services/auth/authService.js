@@ -13,6 +13,7 @@ import { randomToken, sha256, hmacSha256, randomDigits, safeEqual } from '../../
 import { describeRequestDevice } from '../../utils/device.js';
 import { maskMobile } from '../../utils/normalize.js';
 import { clientIp } from '../../utils/http.js';
+import { isUserPro } from '../../integrations/razorpay/razorpay.service.js';
 import { AppError, unauthorized, conflict, badRequest, forbidden, tooMany } from '../../utils/errors.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -48,6 +49,40 @@ async function isTrustedDevice(userId, deviceHash) {
   return Boolean(d && d.is_trusted && !d.revoked_at && d.trusted_until && new Date(d.trusted_until) > new Date());
 }
 
+/** How many devices this user may be signed in on at once: per-user override, else the plan limit. */
+async function sessionLimitFor(user) {
+  if (user.session_limit) return user.session_limit;
+  const limit = await settingsService.get((await isUserPro(user)) ? 'auth.max_sessions_pro' : 'auth.max_sessions_free');
+  return Math.max(1, Number(limit) || 1);
+}
+
+const deviceLabel = (d) => d?.device_name || [d?.browser, d?.operating_system].filter(Boolean).join(' on ') || 'another device';
+
+/**
+ * Keeps the user within their device limit before a new session starts. The same device's old session is always replaced;
+ * beyond that the least recently used sessions are signed out. Returns the devices that were signed out, for the login notice.
+ */
+async function enforceSessionLimit(req, user, deviceId, newDeviceLabel) {
+  const limit = await sessionLimitFor(user);
+  const active = await sessionRepo.listActiveForUser(user.id); // most recent first
+  const sameDevice = active.filter((s) => s.device_id === deviceId);
+  const others = active.filter((s) => s.device_id !== deviceId);
+  const toRevoke = [...sameDevice, ...others.slice(Math.max(0, limit - 1))];
+  for (const s of toRevoke) {
+    const elsewhere = s.device_id !== deviceId;
+    await sessionRepo.revoke(s.id, elsewhere ? 'SIGNED_IN_ELSEWHERE' : 'REPLACED', user.id);
+    if (elsewhere) await query('UPDATE sessions SET replaced_by_device = ? WHERE id = ?', [newDeviceLabel.slice(0, 200), s.id]);
+    notificationService.forceLogout(s.id, elsewhere ? { reason: 'SIGNED_IN_ELSEWHERE', device: newDeviceLabel } : undefined);
+    if (elsewhere) await audit('SESSION_REVOKED', { actorId: user.id, entityType: 'session', entityId: s.id, req, meta: { reason: 'SIGNED_IN_ELSEWHERE', limit } });
+  }
+  return {
+    limit,
+    displaced: toRevoke.filter((s) => s.device_id !== deviceId).map((s) => ({
+      device: deviceLabel(s), browser: s.browser, os: s.operating_system, ip: s.ip_address, lastActiveAt: s.last_activity_at,
+    })),
+  };
+}
+
 async function createSession(req, res, { user, deviceHash, authMethod, otpVerified, trustDays = 0 }) {
   const info = describeRequestDevice(req);
   const device = await deviceRepo.upsert({ userId: user.id, deviceHash, deviceName: info.deviceName, browser: info.browser, os: info.os, ip: clientIp(req) });
@@ -55,6 +90,7 @@ async function createSession(req, res, { user, deviceHash, authMethod, otpVerifi
     await deviceRepo.trust(device.id, new Date(Date.now() + trustDays * 86400_000));
     await audit('DEVICE_TRUSTED', { actorId: user.id, entityType: 'device', entityId: device.id, req, meta: { days: trustDays, ...info } });
   }
+  const sessionInfo = await enforceSessionLimit(req, user, device.id, deviceLabel({ device_name: info.deviceName, browser: info.browser, operating_system: info.os }));
   const absoluteDays = await settingsService.get('auth.session_absolute_days');
   const maxAgeMs = absoluteDays * 86400_000;
   const token = randomToken(32);
@@ -67,7 +103,7 @@ async function createSession(req, res, { user, deviceHash, authMethod, otpVerifi
   await userRepo.touchLogin(user.id);
   await audit('SESSION_CREATED', { actorId: user.id, entityType: 'session', entityId: sessionId, req, meta: { authMethod, ...info } });
   await audit('LOGIN_SUCCESS', { actorId: user.id, entityType: 'user', entityId: user.id, req, meta: { authMethod } });
-  return sessionId;
+  return { sessionId, ...sessionInfo };
 }
 
 async function startChallenge(req, res, { user, purpose, deviceHash }) {
@@ -118,8 +154,8 @@ export const authService = {
     const deviceToken = ensureDeviceToken(req, res);
     const deviceHash = sha256(deviceToken);
     if (await isTrustedDevice(user.id, deviceHash)) {
-      await createSession(req, res, { user, deviceHash, authMethod: 'PASSWORD', otpVerified: false });
-      return { requiresOtp: false };
+      const { limit, displaced } = await createSession(req, res, { user, deviceHash, authMethod: 'PASSWORD', otpVerified: false });
+      return { requiresOtp: false, sessionLimit: limit, displacedSessions: displaced };
     }
     await audit('NEW_DEVICE_DETECTED', { actorId: user.id, entityType: 'user', entityId: user.id, req, meta: describeRequestDevice(req) });
     const sent = await startChallenge(req, res, { user, purpose: 'NEW_DEVICE', deviceHash });
@@ -179,10 +215,10 @@ export const authService = {
       days = options.includes(trustDays) ? trustDays : await settingsService.get('auth.trusted_device_default_days');
     }
     const deviceHash = challenge.device_hash || sha256(ensureDeviceToken(req, res));
-    await createSession(req, res, {
+    const { limit, displaced } = await createSession(req, res, {
       user, deviceHash, authMethod: challenge.purpose === 'NEW_DEVICE' ? 'PASSWORD_OTP' : 'OTP', otpVerified: true, trustDays: days,
     });
-    return { trusted: days > 0, trustedDays: days };
+    return { trusted: days > 0, trustedDays: days, sessionLimit: limit, displacedSessions: displaced };
   },
 
   /** Trust the current device after the fact; allowed only within 15 minutes of an OTP-verified sign-in. */

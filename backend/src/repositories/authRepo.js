@@ -14,6 +14,8 @@ export const sessionRepo = {
      WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > NOW(3)`, [tokenHash],
   ),
   touch: (id) => query('UPDATE sessions SET last_activity_at = NOW(3) WHERE id = ?', [id]),
+  extend: (id, expiresAt) => query('UPDATE sessions SET expires_at = ?, last_activity_at = NOW(3) WHERE id = ? AND revoked_at IS NULL', [expiresAt, id]),
+  findAnyByToken: (tokenHash) => one('SELECT id, revoked_at, revoked_reason, replaced_by_device FROM sessions WHERE token_hash = ?', [tokenHash]),
   findById: (id) => one('SELECT * FROM sessions WHERE id = ?', [id]),
   revoke: (id, reason, by = null) => query(
     'UPDATE sessions SET revoked_at = NOW(3), revoked_reason = ?, revoked_by = ? WHERE id = ? AND revoked_at IS NULL', [reason, by, id],
@@ -23,7 +25,7 @@ export const sessionRepo = {
     [reason, by, userId, exceptId, exceptId],
   ),
   listActiveForUser: (userId) => query(
-    `SELECT s.id, s.ip_address, s.auth_method, s.created_at, s.last_activity_at, s.expires_at,
+    `SELECT s.id, s.device_id, s.ip_address, s.auth_method, s.created_at, s.last_activity_at, s.expires_at,
             d.device_name, d.browser, d.operating_system, d.is_trusted, d.trusted_until
      FROM sessions s LEFT JOIN user_devices d ON d.id = s.device_id
      WHERE s.user_id = ? AND s.revoked_at IS NULL AND s.expires_at > NOW(3)

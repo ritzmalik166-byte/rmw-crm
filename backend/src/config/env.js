@@ -77,6 +77,10 @@ const schema = z.object({
   META_WEBHOOK_VERIFY_TOKEN: z.string().optional(), // any random string; paste the same value in the Meta app webhook settings
 
   // AI calling agent (calls new leads a few minutes after they arrive). Provider keys stay here; on/off, hours and script are set in Super Admin → AI calling.
+  // Razorpay (Pro plan payments). Billing page stays disabled until KEY_ID and KEY_SECRET are set.
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(), // same value as in Razorpay Dashboard -> Webhooks
   AI_CALL_WEBHOOK_SECRET: z.string().optional(), // random string; the provider's result webhook must send it (?token= or x-vapi-secret header)
   AI_CALL_RECORDINGS_DIR: z.string().default('storage/ai-call-recordings'), // local copies of call recordings
   AI_CALL_TEST_MODE: bool(false), // TESTING ONLY: call every new lead, even junk / internal / repeat / already worked

@@ -16,7 +16,16 @@ export async function authenticate(req, res, next) {
     const token = cookies.read(req, env.SESSION_COOKIE_NAME);
     if (!token) throw unauthorized();
     const session = await sessionRepo.findActiveByToken(sha256(token));
-    if (!session) { cookies.clearSession(res); throw unauthorized('Your session has expired. Please sign in again.', 'SESSION_EXPIRED'); }
+    if (!session) {
+      cookies.clearSession(res);
+      const old = await sessionRepo.findAnyByToken(sha256(token));
+      if (old?.revoked_reason === 'SIGNED_IN_ELSEWHERE') {
+        const err = unauthorized(`Your account was signed in on ${old.replaced_by_device || 'another device'}, so you were signed out here.`, 'SESSION_REPLACED');
+        err.details = { device: old.replaced_by_device };
+        throw err;
+      }
+      throw unauthorized('Your session has expired. Please sign in again.', 'SESSION_EXPIRED');
+    }
 
     const idleMinutes = await settingsService.get('auth.session_idle_minutes');
     if (Date.now() - new Date(session.last_activity_at).getTime() > idleMinutes * 60_000) {
@@ -40,7 +49,16 @@ export async function authenticate(req, res, next) {
     }
 
     if (Date.now() - new Date(session.last_activity_at).getTime() > TOUCH_INTERVAL_MS) {
-      sessionRepo.touch(session.id).catch(() => {});
+      // Sliding expiry: once a session is past a fifth of its life, push it forward and re-issue the cookie, so people who use
+      // the CRM every day are never signed out. Idle sessions still end after auth.session_idle_minutes.
+      const absoluteDays = await settingsService.get('auth.session_absolute_days');
+      const maxAgeMs = absoluteDays * 86400_000;
+      if (new Date(session.expires_at).getTime() - Date.now() < maxAgeMs * 0.8) {
+        sessionRepo.extend(session.id, new Date(Date.now() + maxAgeMs)).catch(() => {});
+        cookies.setSession(res, token, maxAgeMs);
+      } else {
+        sessionRepo.touch(session.id).catch(() => {});
+      }
       // Refresh the OS label when the browser reports its real platform version (e.g. Windows 11 behind a frozen "Windows NT 10.0" UA).
       const os = platformVersionFrom(req) ? describeRequestDevice(req).os : null;
       if (session.device_id) deviceRepo.touch(session.device_id, os).catch(() => {});

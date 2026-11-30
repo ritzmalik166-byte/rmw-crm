@@ -30,8 +30,8 @@ export const notificationService = {
     for (const id of new Set(userIds)) await notificationService.notify(id, payload);
   },
 
-  forceLogout(sessionId) {
-    emitToSession(sessionId, EVENTS.FORCE_LOGOUT, { reason: 'SESSION_REVOKED' });
+  forceLogout(sessionId, payload = { reason: 'SESSION_REVOKED' }) {
+    emitToSession(sessionId, EVENTS.FORCE_LOGOUT, payload);
   },
 
   async list(userId, { unreadOnly, limit, offset }) {

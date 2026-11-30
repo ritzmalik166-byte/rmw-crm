@@ -1,4 +1,5 @@
 import express from 'express';
+import { razorpayPublicRouter, billingRouter, myBillingRouter } from './integrations/razorpay/razorpay.routes.js';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -47,12 +48,15 @@ export function createApp() {
   // Client Meta lead forms pushed by the client's middleware. Before the lead-capture router (it rate-limits all it sees).
   app.use('/api/public', metaFormPublicRouter);
   app.use('/api/public', leadCapturePublicRouter);
+  app.use('/api/integrations/razorpay', razorpayPublicRouter); // payment webhook, raw body for the signature
   app.use('/api/integrations', express.json({ limit: '2mb', verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }), integrationRoutes);
 
   app.use('/api', cors({ origin: corsOrigins, credentials: true }), cookieParser(), express.json({ limit: '200kb' }), originCheck, limiters.api);
   app.use('/api/auth', authRoutes);
   app.use('/api/crm', crmRoutes);
   app.use('/api/admin', adminRouter);
+  app.use('/api/billing', myBillingRouter);
+  app.use('/api/super-admin', billingRouter);
   app.use('/api/super-admin', superAdminRouter);
   app.use('/api/manage', integrationManageRouter);
 

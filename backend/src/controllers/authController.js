@@ -1,3 +1,4 @@
+import { isUserPro } from '../integrations/razorpay/razorpay.service.js';
 import { authService } from '../services/auth/authService.js';
 import { userRepo } from '../repositories/userRepo.js';
 import { audit } from '../services/auditService.js';
@@ -37,6 +38,7 @@ export const authController = {
       teams: ctx.teams,
       areas: { crm: ctx.permissions.has('area.crm'), admin: ctx.permissions.has('area.admin'), superAdmin: ctx.permissions.has('area.super_admin') },
       session: { id: session.id, authMethod: session.auth_method, otpVerifiedAt: session.otp_verified_at },
+      pro: await isUserPro(await userRepo.findAuthById(user.id)),
     });
   },
 

@@ -108,8 +108,17 @@ export const LEAD_STATUSES = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  'auth.session_idle_minutes': 720,
-  'auth.session_absolute_days': 7,
+  // Sliding sessions: every request within the idle window pushes expiry forward, so active users stay signed in.
+  'auth.session_idle_minutes': 10080, // 7 days without any activity signs the session out
+  'auth.session_absolute_days': 30, // session lifetime, renewed while the user keeps using the CRM
+  // Concurrent device limit. Signing in on a new device beyond the limit signs out the oldest session.
+  'billing.plan': 'FREE', // FREE | PRO
+  'auth.max_sessions_free': 1,
+  'auth.max_sessions_pro': 4,
+  'billing.pro_until': null, // ISO date the paid Pro period ends (set by Razorpay payments); null = no end date
+  'billing.seats': 0,
+  'billing.pro_price_monthly': 599, // INR per user per month, billed monthly (excl. GST)
+  'billing.pro_price_annual': 499, // INR per user per month, billed yearly (excl. GST)
   'auth.trusted_device_days_options': [7, 30, 90],
   'auth.trusted_device_default_days': 30,
   'auth.password_reset_ttl_minutes': 30,
