@@ -2,10 +2,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Bot, PhoneCall, PhoneMissed, PhoneOff, Clock, ChevronDown, Ban, FlaskConical, PhoneIncoming, User, Wifi } from 'lucide-react';
+import { Bot, PhoneCall, PhoneMissed, PhoneOff, Clock, ChevronDown, Ban, FileText, FlaskConical, PhoneIncoming, User, Wifi } from 'lucide-react';
 import { api, apiMessage } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
 import { formatDateTime, timeAgo, cn } from '@/lib/utils';
+import { downloadCallDoc } from '@/lib/transcriptDoc';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -116,6 +117,12 @@ export function CallItem({ call, onCancel, cancelling }) {
         <audio controls preload="none" src={`/api/crm/ai-calls/${call.id}/recording`} className="mt-3 h-10 w-full" aria-label="Call recording" />
       )}
 
+      {(call.transcript || call.summary) && (
+        <button type="button" onClick={() => downloadCallDoc(call, { answerLabels: ANSWER_LABELS, formatDate: formatDateTime })}
+          className="mt-2 mr-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-600 hover:text-slate-900 hover:underline">
+          <FileText className="h-3.5 w-3.5" />Download Word
+        </button>
+      )}
       {call.transcript && (
         <div className="mt-2">
           <button type="button" onClick={() => setShowTranscript((v) => !v)} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[hsl(var(--primary))] hover:underline" aria-expanded={showTranscript}>

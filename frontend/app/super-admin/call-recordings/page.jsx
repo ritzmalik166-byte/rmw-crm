@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Clock, FlaskConical, Headphones, Phone, Search, ThumbsUp, Users } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Clock, FileText, FlaskConical, Headphones, Phone, Search, ThumbsUp, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui/fe
 import { ANSWER_LABELS, CallConnectBadges, OUTCOME_VARIANT, STATUS, duration } from '@/components/leads/AiCalls';
 import { WaveformPlayer } from '@/components/leads/WaveformPlayer';
 import { formatDateTime, cn } from '@/lib/utils';
+import { downloadCallDoc } from '@/lib/transcriptDoc';
 
 const ORDER = ['RMW', 'MPF', 'CT', 'CTMPL'];
 const FALLBACK_NAMES = { RMW: 'Ritz Media World', MPF: 'MyPropertyFact', CT: 'Contenaissance', CTMPL: 'Creative Thinks Media' };
@@ -168,13 +169,21 @@ function CallDetail({ call }) {
         </section>
       )}
 
-      {call.transcript && (
+      {(call.transcript || call.summary) && (
         <section>
-          <button type="button" onClick={() => setShowTranscript((v) => !v)} aria-expanded={showTranscript}
-            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[hsl(var(--primary))] hover:underline">
-            <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', showTranscript && 'rotate-180')} />{showTranscript ? 'Hide transcript' : 'Show transcript'}
-          </button>
-          {showTranscript && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {call.transcript ? (
+              <button type="button" onClick={() => setShowTranscript((v) => !v)} aria-expanded={showTranscript}
+                className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[hsl(var(--primary))] hover:underline">
+                <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', showTranscript && 'rotate-180')} />{showTranscript ? 'Hide transcript' : 'Show transcript'}
+              </button>
+            ) : <span />}
+            <button type="button" onClick={() => downloadCallDoc(call, { answerLabels: ANSWER_LABELS, formatDate: formatDateTime })}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 text-[12.5px] font-medium text-slate-700 hover:bg-slate-50">
+              <FileText className="h-3.5 w-3.5" />Download Word
+            </button>
+          </div>
+          {showTranscript && call.transcript && (
             <div className="mt-2 max-h-96 space-y-2 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
               {call.transcript.split('\n').filter(Boolean).map((line, i) => {
                 const m = line.match(/^(Agent|AI|Assistant|Bot|Customer|User)\s*:\s*(.*)$/i);
