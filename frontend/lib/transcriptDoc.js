@@ -35,7 +35,7 @@ function chatRows(lines) {
   }).join('\n');
 }
 
-export function buildCallDocHtml(call, { answerLabels = [], formatDate = (d) => d } = {}) {
+function callSection(call, { answerLabels = [], formatDate = (d) => d } = {}) {
   const name = call.lead_name || `Lead #${call.lead_id}`;
   const when = call.started_at || call.created_at;
   const meta = [
@@ -48,8 +48,22 @@ export function buildCallDocHtml(call, { answerLabels = [], formatDate = (d) => 
   const answers = answerLabels.filter(([k]) => call.answers?.[k]);
   const lines = parseTranscript(call.transcript);
 
+  return `
+  <h1>AI call with ${esc(name)}</h1>
+  <p style="margin:0;color:#64748b;font-size:9.5pt">${meta}</p>
+  ${call.summary ? `<h2>Summary</h2><p style="line-height:1.45">${esc(call.summary)}</p>` : ''}
+  ${answers.length ? `<h2>Answers</h2><table cellpadding="4" style="border-collapse:collapse;width:100%">${answers.map(([k, l]) =>
+    `<tr><td width="35%" style="border:1pt solid #E2E8F0;background:#F8FAFC;color:#64748b;font-size:10pt">${esc(l)}</td><td style="border:1pt solid #E2E8F0;font-size:10pt"><b>${esc(call.answers[k])}</b></td></tr>`).join('')}</table>` : ''}
+  ${lines.length ? `<h2>Transcript</h2><table cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%">${chatRows(lines)}</table>` : ''}`;
+}
+
+/** One document; each call starts on a new page. */
+export function buildCallsDocHtml(calls, opts = {}) {
+  const title = opts.title || 'AI call transcripts';
+  const pageBreak = '<br clear="all" style="page-break-before:always;mso-break-type:page-break">';
+  const body = calls.map((c) => callSection(c, opts)).join(`\n${pageBreak}\n`);
   return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>${esc(name)} – AI call</title>
+<head><meta charset="utf-8"><title>${esc(title)}</title>
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
 <style>
   @page { size: A4; margin: 2cm 1.8cm; }
@@ -58,24 +72,30 @@ export function buildCallDocHtml(call, { answerLabels = [], formatDate = (d) => 
   h2 { font-size: 11pt; margin: 16pt 0 6pt 0; color: #5B3FD6; text-transform: uppercase; letter-spacing: 1pt; border-bottom: 1pt solid #E2E8F0; padding-bottom: 3pt; }
 </style></head>
 <body>
-  <h1>AI call with ${esc(name)}</h1>
-  <p style="margin:0;color:#64748b;font-size:9.5pt">${meta}</p>
-  ${call.summary ? `<h2>Summary</h2><p style="line-height:1.45">${esc(call.summary)}</p>` : ''}
-  ${answers.length ? `<h2>Answers</h2><table cellpadding="4" style="border-collapse:collapse;width:100%">${answers.map(([k, l]) =>
-    `<tr><td width="35%" style="border:1pt solid #E2E8F0;background:#F8FAFC;color:#64748b;font-size:10pt">${esc(l)}</td><td style="border:1pt solid #E2E8F0;font-size:10pt"><b>${esc(call.answers[k])}</b></td></tr>`).join('')}</table>` : ''}
-  ${lines.length ? `<h2>Transcript</h2><table cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%">${chatRows(lines)}</table>` : ''}
+${body}
 </body></html>`;
 }
 
-export function downloadCallDoc(call, opts) {
-  const html = buildCallDocHtml(call, opts);
+export const buildCallDocHtml = (call, opts) => buildCallsDocHtml([call], opts);
+
+const safe = (s) => String(s || '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
+
+function saveDoc(html, name) {
   const blob = new Blob(['﻿', html], { type: 'application/msword' });
-  const safe = (s) => String(s || '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
-  const date = String(call.started_at || call.created_at || '').slice(0, 10);
-  const name = `${safe(call.website_code || 'call')}-${safe(call.lead_name || `lead-${call.lead_id}`)}-${date}-transcript.doc`;
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadCallDoc(call, opts) {
+  const date = String(call.started_at || call.created_at || '').slice(0, 10);
+  saveDoc(buildCallDocHtml(call, opts), `${safe(call.website_code || 'call')}-${safe(call.lead_name || `lead-${call.lead_id}`)}-${date}-transcript.doc`);
+}
+
+/** All calls in one .doc, one person per page. */
+export function downloadCallsDoc(calls, { fileLabel = 'calls', ...opts } = {}) {
+  const today = new Date().toISOString().slice(0, 10);
+  saveDoc(buildCallsDocHtml(calls, opts), `${safe(fileLabel)}-transcripts-${today}.doc`);
 }

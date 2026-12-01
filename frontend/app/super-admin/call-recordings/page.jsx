@@ -12,7 +12,8 @@ import { EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui/fe
 import { ANSWER_LABELS, CallConnectBadges, OUTCOME_VARIANT, STATUS, duration } from '@/components/leads/AiCalls';
 import { WaveformPlayer } from '@/components/leads/WaveformPlayer';
 import { formatDateTime, cn } from '@/lib/utils';
-import { downloadCallDoc } from '@/lib/transcriptDoc';
+import { downloadCallDoc, downloadCallsDoc } from '@/lib/transcriptDoc';
+import { toast } from 'sonner';
 
 const ORDER = ['RMW', 'MPF', 'CT', 'CTMPL'];
 const FALLBACK_NAMES = { RMW: 'Ritz Media World', MPF: 'MyPropertyFact', CT: 'Contenaissance', CTMPL: 'Creative Thinks Media' };
@@ -243,6 +244,28 @@ export default function CallRecordingsPage() {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const s = data?.summary;
 
+  const [exporting, setExporting] = useState(false);
+  const exportAll = async () => {
+    setExporting(true);
+    try {
+      const all = [];
+      for (let p = 1; ; p += 1) {
+        const ps = new URLSearchParams(params); ps.set('page', String(p));
+        const res = await api(`/super-admin/ai-call-recordings?${ps}`);
+        all.push(...(res.calls || []));
+        if (!res.calls?.length || all.length >= res.total || p >= Math.ceil(res.total / res.pageSize)) break;
+      }
+      const withText = all.filter((c) => c.transcript || c.summary);
+      if (!withText.length) { toast.error('No transcripts to export for these filters.'); return; }
+      downloadCallsDoc(withText, { answerLabels: ANSWER_LABELS, formatDate: formatDateTime, fileLabel: website, title: `${current?.name || website} – AI call transcripts` });
+      toast.success(`Exported ${withText.length} call${withText.length === 1 ? '' : 's'}, one per page.`);
+    } catch (e) {
+      toast.error(e?.message || 'Could not export transcripts.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const pickWebsite = (code) => { setWebsite(code); setPage(1); setSelectedId(null); setSearch(''); setQ(''); setOutcome(''); };
 
   if (isError) return (<div><PageHeader title="Call recordings" /><Card><ErrorState error={error} onRetry={refetch} /></Card></div>);
@@ -271,6 +294,9 @@ export default function CallRecordingsPage() {
             <p className="text-[12.5px] text-slate-500">Call recordings</p>
           </div>
         </div>
+        <Button variant="outline" size="sm" loading={exporting} onClick={exportAll} title="All calls matching the current search and filter, one person per page">
+          <FileText className="mr-1.5 h-4 w-4" />Download all (Word)
+        </Button>
         {/* Quick switch between websites */}
         <div className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
           {websites.map((w) => (
