@@ -7,11 +7,10 @@ const pad = (n) => String(n).padStart(2, '0');
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const shift = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return d; };
 
-/** Date filters across the CRM are limited to this window (November 2026). Change here to widen it. */
+/** Date filters across the CRM start here (November 2026) and run up to today. */
 export const FILTER_MIN_DATE = '2026-11-01';
-export const FILTER_MAX_DATE = '2026-11-30';
-const clampDay = (s) => (s < FILTER_MIN_DATE ? FILTER_MIN_DATE : s > FILTER_MAX_DATE ? FILTER_MAX_DATE : s);
-/** Latest selectable day: today, but never past the window. */
+const clampDay = (s) => (s < FILTER_MIN_DATE ? FILTER_MIN_DATE : s);
+/** Latest selectable day: today. */
 export const filterMaxDate = () => clampDay(ymd(new Date()));
 const clamp = (r) => ({ from: clampDay(r.from), to: clampDay(r.to) });
 
@@ -28,13 +27,13 @@ export function rangeLabel(r) {
   if (r.preset === 'all') return 'All time';
   if (r.preset !== 'custom') return RANGE_PRESETS[r.preset].label;
   const f = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  return r.from === r.to ? f(r.from) : `${f(r.from)} – ${f(r.to)}`;
+  return r.from === r.to ? f(r.from) : `${f(r.from)} â€“ ${f(r.to)}`;
 }
 
 export const todayRange = () => ({ preset: 'today', ...RANGE_PRESETS.today.get() });
 
 /**
- * The period just before `r`, same length: Today → Yesterday, Last 7 days → the 7 days before, and so on.
+ * The period just before `r`, same length: Today â†’ Yesterday, Last 7 days â†’ the 7 days before, and so on.
  * Used for "vs previous period" comparisons. `label` reads naturally after "vs".
  */
 export function previousRange(r) {
@@ -47,14 +46,14 @@ export function previousRange(r) {
 }
 
 /**
- * The CRM-wide lead date range, shared by the Super Admin dashboard and every pipeline page (MPF, RMW, CT, CTMPL…).
+ * The CRM-wide lead date range, shared by the Super Admin dashboard and every pipeline page (MPF, RMW, CT, CTMPLâ€¦).
  * Kept for the browser session, so picking "November" on one page applies everywhere.
  * Defaults to this month; there is no all-time option, so old leads never show.
  */
 const RANGE_KEY = 'crm.leadsRange';
 const RANGE_EVENT = 'crm:leads-range';
 export const ALL_RANGE = { preset: 'all', from: '', to: '' };
-/** Default for the whole CRM: this month (the filter window, November). */
+/** Default for the whole CRM: this month. */
 export const defaultRange = () => ({ preset: 'month', ...RANGE_PRESETS.month.get() });
 const readRange = () => {
   try {
