@@ -41,6 +41,7 @@ export function applyPrefs(p = readPrefs()) {
   root.style.setProperty('--accent-foreground', a.accentFg);
   root.style.setProperty('--radius', RADIUS[p.corners] || RADIUS.rounded);
   root.style.zoom = String(ZOOM[p.textSize] || 1);
+  root.style.setProperty('--zoom', String(ZOOM[p.textSize] || 1));
   root.dataset.density = p.density === 'compact' ? 'compact' : 'comfortable';
   root.dataset.stickySummary = p.stickySummary === false ? 'off' : 'on';
 }
@@ -67,4 +68,4 @@ export function usePrefs() {
 /** Inline script for <head>: applies saved prefs before React loads. Keep in sync with applyPrefs(). */
 export const PREFS_BOOT_SCRIPT = `(function(){try{var p=JSON.parse(localStorage.getItem('${PREFS_KEY}')||'{}')||{};var A=${JSON.stringify(
   Object.fromEntries(Object.entries(ACCENTS).map(([k, v]) => [k, [v.primary, v.ring, v.accent, v.accentFg]])),
-)};var a=A[p.accent]||A.blue,r=document.documentElement,s=r.style;s.setProperty('--primary',a[0]);s.setProperty('--ring',a[1]);s.setProperty('--accent',a[2]);s.setProperty('--accent-foreground',a[3]);s.setProperty('--radius',({square:'0.25rem',soft:'0.9rem'})[p.corners]||'0.625rem');s.zoom=({s:0.92,l:1.08})[p.textSize]||1;r.dataset.density=p.density==='compact'?'compact':'comfortable';r.dataset.stickySummary=p.stickySummary===false?'off':'on';}catch(e){}})();`;
+)};var a=A[p.accent]||A.blue,r=document.documentElement,s=r.style;s.setProperty('--primary',a[0]);s.setProperty('--ring',a[1]);s.setProperty('--accent',a[2]);s.setProperty('--accent-foreground',a[3]);s.setProperty('--radius',({square:'0.25rem',soft:'0.9rem'})[p.corners]||'0.625rem');s.zoom=({s:0.92,l:1.08})[p.textSize]||1;s.setProperty('--zoom',s.zoom);r.dataset.density=p.density==='compact'?'compact':'comfortable';r.dataset.stickySummary=p.stickySummary===false?'off':'on';}catch(e){}})();`;

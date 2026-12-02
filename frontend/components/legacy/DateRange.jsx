@@ -27,7 +27,7 @@ export const RANGE_PRESETS = {
 export function rangeLabel(r) {
   if (r.preset !== 'custom') return RANGE_PRESETS[r.preset].label;
   const f = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  return r.from === r.to ? f(r.from) : `${f(r.from)} Ã¢â‚¬â€œ ${f(r.to)}`;
+  return r.from === r.to ? f(r.from) : `${f(r.from)} – ${f(r.to)}`;
 }
 
 export const todayRange = () => ({ preset: 'today', ...RANGE_PRESETS.today.get() });

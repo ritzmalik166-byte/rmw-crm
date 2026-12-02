@@ -28,13 +28,13 @@ export function rangeLabel(r) {
   if (r.preset === 'all') return 'All time';
   if (r.preset !== 'custom') return RANGE_PRESETS[r.preset].label;
   const f = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  return r.from === r.to ? f(r.from) : `${f(r.from)} Ã¢â‚¬â€œ ${f(r.to)}`;
+  return r.from === r.to ? f(r.from) : `${f(r.from)} – ${f(r.to)}`;
 }
 
 export const todayRange = () => ({ preset: 'today', ...RANGE_PRESETS.today.get() });
 
 /**
- * The period just before `r`, same length: Today Ã¢â€ â€™ Yesterday, Last 7 days Ã¢â€ â€™ the 7 days before, and so on.
+ * The period just before `r`, same length: Today → Yesterday, Last 7 days → the 7 days before, and so on.
  * Used for "vs previous period" comparisons. `label` reads naturally after "vs".
  */
 export function previousRange(r) {
@@ -47,7 +47,7 @@ export function previousRange(r) {
 }
 
 /**
- * The CRM-wide lead date range, shared by the Super Admin dashboard and every pipeline page (MPF, RMW, CT, CTMPLÃ¢â‚¬Â¦).
+ * The CRM-wide lead date range, shared by the Super Admin dashboard and every pipeline page (MPF, RMW, CT, CTMPL…).
  * Kept for the browser session, so picking "November" on one page applies everywhere.
  * Defaults to this month; there is no all-time option, so old leads never show.
  */
