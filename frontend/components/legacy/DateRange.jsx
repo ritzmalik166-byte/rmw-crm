@@ -21,12 +21,13 @@ export const RANGE_PRESETS = {
   '7d': { label: 'Last 7 days', get: () => clamp({ from: ymd(shift(-6)), to: ymd(new Date()) }) },
   '30d': { label: 'Last 30 days', get: () => clamp({ from: ymd(shift(-29)), to: ymd(new Date()) }) },
   month: { label: 'This month', get: () => { const d = new Date(); return clamp({ from: ymd(new Date(d.getFullYear(), d.getMonth(), 1)), to: ymd(d) }); } },
+  lastMonth: { label: 'Last month', get: () => { const d = new Date(); return clamp({ from: ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)), to: ymd(new Date(d.getFullYear(), d.getMonth(), 0)) }); } },
 };
 
 export function rangeLabel(r) {
   if (r.preset !== 'custom') return RANGE_PRESETS[r.preset].label;
   const f = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  return r.from === r.to ? f(r.from) : `${f(r.from)} â€“ ${f(r.to)}`;
+  return r.from === r.to ? f(r.from) : `${f(r.from)} Ã¢â‚¬â€œ ${f(r.to)}`;
 }
 
 export const todayRange = () => ({ preset: 'today', ...RANGE_PRESETS.today.get() });

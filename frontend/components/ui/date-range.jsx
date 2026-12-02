@@ -21,19 +21,20 @@ export const RANGE_PRESETS = {
   '7d': { label: 'Last 7 days', get: () => clamp({ from: ymd(shift(-6)), to: ymd(new Date()) }) },
   '30d': { label: 'Last 30 days', get: () => clamp({ from: ymd(shift(-29)), to: ymd(new Date()) }) },
   month: { label: 'This month', get: () => { const d = new Date(); return clamp({ from: ymd(new Date(d.getFullYear(), d.getMonth(), 1)), to: ymd(d) }); } },
+  lastMonth: { label: 'Last month', get: () => { const d = new Date(); return clamp({ from: ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)), to: ymd(new Date(d.getFullYear(), d.getMonth(), 0)) }); } },
 };
 
 export function rangeLabel(r) {
   if (r.preset === 'all') return 'All time';
   if (r.preset !== 'custom') return RANGE_PRESETS[r.preset].label;
   const f = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  return r.from === r.to ? f(r.from) : `${f(r.from)} â€“ ${f(r.to)}`;
+  return r.from === r.to ? f(r.from) : `${f(r.from)} Ã¢â‚¬â€œ ${f(r.to)}`;
 }
 
 export const todayRange = () => ({ preset: 'today', ...RANGE_PRESETS.today.get() });
 
 /**
- * The period just before `r`, same length: Today â†’ Yesterday, Last 7 days â†’ the 7 days before, and so on.
+ * The period just before `r`, same length: Today Ã¢â€ â€™ Yesterday, Last 7 days Ã¢â€ â€™ the 7 days before, and so on.
  * Used for "vs previous period" comparisons. `label` reads naturally after "vs".
  */
 export function previousRange(r) {
@@ -46,7 +47,7 @@ export function previousRange(r) {
 }
 
 /**
- * The CRM-wide lead date range, shared by the Super Admin dashboard and every pipeline page (MPF, RMW, CT, CTMPLâ€¦).
+ * The CRM-wide lead date range, shared by the Super Admin dashboard and every pipeline page (MPF, RMW, CT, CTMPLÃ¢â‚¬Â¦).
  * Kept for the browser session, so picking "November" on one page applies everywhere.
  * Defaults to this month; there is no all-time option, so old leads never show.
  */
