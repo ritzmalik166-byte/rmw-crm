@@ -65,23 +65,54 @@ Restart Claude Desktop. "rmw-crm" appears under the tools menu.
 claude mcp add rmw-crm --env CRM_API_URL=https://<your-crm-domain>/api --env CRM_API_TOKEN=<token> -- node D:/Office_Work/RMW-CRM/mcp/src/stdio.js
 ```
 
-### Remote server (shared, always on)
+### Any Claude, anywhere — add once (recommended)
 
-Run it on the CRM droplet behind HTTPS (e.g. nginx `location /mcp { proxy_pass http://127.0.0.1:8787; }`):
+Host the server once (below). Then on **any** computer or phone, in Claude (claude.ai, Claude Desktop or the
+mobile app): **Settings → Connectors → Add custom connector**
 
-```bash
-# .env also needs PORT and MCP_ACCESS_KEY (openssl rand -base64 48)
-pm2 start src/http.js --name rmw-crm-mcp
-```
+- Name: `RMW CRM`
+- URL: `https://mcp.ritzmediaworld.com/mcp`
 
-Connect from Claude Code:
+Click **Connect**, enter the connector password (`MCP_LOGIN_PASSWORD`) once, and it is available on every
+device signed in to that Claude account. Nothing to install on the computer.
 
-```bash
-claude mcp add --transport http rmw-crm https://<your-crm-domain>/mcp --header "Authorization: Bearer <MCP_ACCESS_KEY>"
-```
+**Hosting (one time, on the CRM droplet):**
 
-> claude.ai web "custom connectors" sign in with OAuth and cannot send a fixed Bearer header, so use
-> Claude Desktop or Claude Code with this server. OAuth can be added later if web access is needed.
+1. DNS: add an `A` record `mcp.ritzmediaworld.com` → the droplet's IP.
+2. On the server:
+   ```bash
+   cd /var/www/rmw-crm && git pull --ff-only origin main
+   cd mcp && npm ci --omit=dev
+   cp .env.example .env && nano .env   # CRM_API_URL=http://127.0.0.1:4000/api, token, PUBLIC_URL, MCP_LOGIN_PASSWORD
+   npm run check
+   pm2 start src/http.js --name crm-mcp && pm2 save
+   ```
+3. nginx `/etc/nginx/sites-available/mcp.ritzmediaworld.com`:
+   ```nginx
+   server {
+     server_name mcp.ritzmediaworld.com;
+     location / {
+       proxy_pass http://127.0.0.1:8787;
+       proxy_http_version 1.1;
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_buffering off;
+       proxy_read_timeout 300s;
+     }
+   }
+   ```
+   ```bash
+   sudo ln -s /etc/nginx/sites-available/mcp.ritzmediaworld.com /etc/nginx/sites-enabled/
+   sudo certbot --nginx -d mcp.ritzmediaworld.com
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+4. Check: `https://mcp.ritzmediaworld.com/health` shows `{"ok":true}`.
+
+**Disconnect everyone:** change `MCP_LOGIN_PASSWORD`, delete `mcp/data/oauth.json`, `pm2 restart crm-mcp`.
+
+Claude Code can also use the fixed key instead of the login:
+`claude mcp add --transport http rmw-crm https://mcp.ritzmediaworld.com/mcp --header "Authorization: Bearer <MCP_ACCESS_KEY>"`
 
 ## Things to ask Claude
 
