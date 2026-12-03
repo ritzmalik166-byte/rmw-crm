@@ -89,7 +89,7 @@ function OfflineNotice() {
  */
 export function AuthCard({ title, description, children, footer, wide = false }) {
   return (
-    <div className="flex min-h-[100dvh] bg-white lg:h-[100dvh] lg:overflow-hidden">
+    <div className="flex min-h-[calc(100dvh/var(--zoom,1))] bg-white lg:h-[calc(100dvh/var(--zoom,1))] lg:overflow-hidden">
       <BrandPanel />
       <main className="flex min-w-0 flex-1 flex-col bg-[#f7f8fa] lg:h-full lg:overflow-y-auto">
         <header className="flex items-center gap-2.5 border-b border-slate-200 bg-white px-5 pb-3 pt-[calc(env(safe-area-inset-top)+14px)] lg:hidden">

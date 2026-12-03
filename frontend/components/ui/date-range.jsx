@@ -7,11 +7,10 @@ const pad = (n) => String(n).padStart(2, '0');
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const shift = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return d; };
 
-/** Date filters across the CRM are limited to this window (November 2026). Change here to widen it. */
+/** Date filters across the CRM start here (November 2026) and run up to today. */
 export const FILTER_MIN_DATE = '2026-11-01';
-export const FILTER_MAX_DATE = '2026-11-30';
-const clampDay = (s) => (s < FILTER_MIN_DATE ? FILTER_MIN_DATE : s > FILTER_MAX_DATE ? FILTER_MAX_DATE : s);
-/** Latest selectable day: today, but never past the window. */
+const clampDay = (s) => (s < FILTER_MIN_DATE ? FILTER_MIN_DATE : s);
+/** Latest selectable day: today. */
 export const filterMaxDate = () => clampDay(ymd(new Date()));
 const clamp = (r) => ({ from: clampDay(r.from), to: clampDay(r.to) });
 
@@ -22,6 +21,7 @@ export const RANGE_PRESETS = {
   '7d': { label: 'Last 7 days', get: () => clamp({ from: ymd(shift(-6)), to: ymd(new Date()) }) },
   '30d': { label: 'Last 30 days', get: () => clamp({ from: ymd(shift(-29)), to: ymd(new Date()) }) },
   month: { label: 'This month', get: () => { const d = new Date(); return clamp({ from: ymd(new Date(d.getFullYear(), d.getMonth(), 1)), to: ymd(d) }); } },
+  lastMonth: { label: 'Last month', get: () => { const d = new Date(); return clamp({ from: ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)), to: ymd(new Date(d.getFullYear(), d.getMonth(), 0)) }); } },
 };
 
 export function rangeLabel(r) {
@@ -54,7 +54,7 @@ export function previousRange(r) {
 const RANGE_KEY = 'crm.leadsRange';
 const RANGE_EVENT = 'crm:leads-range';
 export const ALL_RANGE = { preset: 'all', from: '', to: '' };
-/** Default for the whole CRM: this month (the filter window, November). */
+/** Default for the whole CRM: this month. */
 export const defaultRange = () => ({ preset: 'month', ...RANGE_PRESETS.month.get() });
 const readRange = () => {
   try {
