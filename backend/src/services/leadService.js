@@ -103,6 +103,10 @@ function buildFilters(req, f) {
   if (ch.sql) { where.push(ch.sql); params.push(...ch.params); }
   if (f.clientName) { where.push('l.form_name = ?'); params.push(f.clientName); }
   if (f.campaign) { where.push('(a.campaign = ? OR a.utm_campaign = ?)'); params.push(f.campaign, f.campaign); }
+  // Meta ad hierarchy (by name, so imported leads without ids still match).
+  if (f.metaCampaign) { where.push('l.campaign_name = ?'); params.push(f.metaCampaign); }
+  if (f.adSet) { where.push('l.ad_set_name = ?'); params.push(f.adSet); }
+  if (f.ad) { where.push('l.ad_name = ?'); params.push(f.ad); }
   if (f.assignedUserId === 'unassigned') where.push('l.assigned_user_id IS NULL');
   else if (f.assignedUserId === 'me') { where.push('l.assigned_user_id = ?'); params.push(req.auth.user.id); }
   else if (f.assignedUserId) { where.push('l.assigned_user_id = ?'); params.push(Number(f.assignedUserId)); }
@@ -155,6 +159,25 @@ export const leadService = {
     const [{ total }] = await query(`SELECT COUNT(*) total ${LIST_FROM} WHERE ${where}`, params);
     const rows = await query(`SELECT ${LIST_SELECT} ${LIST_FROM} WHERE ${where} ORDER BY ${sort} ${dir}, l.id DESC LIMIT ? OFFSET ?`, [...params, limit, offset]);
     return { total, rows: rows.map(withResume) };
+  },
+
+  /**
+   * Campaign / ad set / ad names (with lead counts) for the Meta filter pickers. Each level ignores its own selection
+   * and the levels below it, so the lists cascade: campaign → its ad sets → their ads.
+   */
+  async metaAdFacets(req, f) {
+    const facet = async (col, drop) => {
+      const { where, params } = buildFilters(req, { ...f, ...Object.fromEntries(drop.map((k) => [k, undefined])) });
+      const rows = await query(`SELECT ${col} AS name, COUNT(*) total, MAX(${RECEIVED}) last_lead_at ${LIST_FROM}
+        WHERE ${where} AND ${col} IS NOT NULL AND ${col} <> '' GROUP BY ${col} ORDER BY total DESC, name LIMIT 500`, params);
+      return rows.map((r) => ({ name: r.name, total: Number(r.total), lastLeadAt: r.last_lead_at }));
+    };
+    const [campaigns, adSets, ads] = await Promise.all([
+      facet('l.campaign_name', ['metaCampaign', 'adSet', 'ad']),
+      facet('l.ad_set_name', ['adSet', 'ad']),
+      facet('l.ad_name', ['ad']),
+    ]);
+    return { campaigns, adSets, ads };
   },
 
   async detail(req, id) {
