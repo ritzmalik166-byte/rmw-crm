@@ -3,7 +3,8 @@ import { sessionRepo, deviceRepo } from '../repositories/authRepo.js';
 import { userRepo } from '../repositories/userRepo.js';
 import { settingsService } from '../services/settingsService.js';
 import { cookies } from '../services/auth/cookies.js';
-import { sha256 } from '../utils/crypto.js';
+import { sha256, safeEqual } from '../utils/crypto.js';
+import { query } from '../config/db.js';
 import { unauthorized, forbidden } from '../utils/errors.js';
 import { audit } from '../services/auditService.js';
 import { describeRequestDevice, platformVersionFrom } from '../utils/device.js';
@@ -11,8 +12,37 @@ import { recordAction } from '../realtime/presence.js';
 
 const TOUCH_INTERVAL_MS = 60_000;
 
+/** Bearer token sent by the MCP connector, or null. */
+export function bearerToken(req) {
+  const header = req.get('authorization') || '';
+  const match = header.match(/^Bearer\s+([A-Za-z0-9_-]{32,200})$/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Owner API token (Claude MCP connector). Acts as the active Owner account without creating a browser
+ * session, so the owner is never signed out of the CRM by the connector. Every write is still audited.
+ */
+async function authenticateOwnerToken(req, token) {
+  if (!env.OWNER_API_TOKEN_SHA256 || !safeEqual(sha256(token), env.OWNER_API_TOKEN_SHA256)) {
+    throw unauthorized('Invalid API token', 'INVALID_API_TOKEN');
+  }
+  const [owner] = await query(
+    `SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
+     WHERE r.code = 'OWNER' AND u.status = 'ACTIVE' ORDER BY u.id LIMIT 1`,
+  );
+  if (!owner) throw unauthorized('No active Owner account', 'OWNER_NOT_FOUND');
+  const [user, ctx] = await Promise.all([userRepo.findById(owner.id), userRepo.loadAuthContext(owner.id)]);
+  req.auth = { user, session: { id: null, user_id: owner.id, via: 'api_token' }, ctx, viaApiToken: true };
+}
+
 export async function authenticate(req, res, next) {
   try {
+    const apiToken = bearerToken(req);
+    if (apiToken) {
+      await authenticateOwnerToken(req, apiToken);
+      return next();
+    }
     const token = cookies.read(req, env.SESSION_COOKIE_NAME);
     if (!token) throw unauthorized();
     const session = await sessionRepo.findActiveByToken(sha256(token));

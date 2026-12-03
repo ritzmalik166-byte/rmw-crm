@@ -16,6 +16,7 @@
     "create-owner": "node src/scripts/createOwner.js",
     "sync": "node src/scripts/syncLeads.js",
     "integration:key": "node src/scripts/rotateIntegrationKey.js",
+    "mcp:token": "node src/scripts/createMcpToken.js",
     "vapid:generate": "node -e \"const w=require('web-push');console.log(w.generateVAPIDKeys())\"",
     "test": "node --test \"test/**/*.test.js\""
   },

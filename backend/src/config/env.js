@@ -25,6 +25,8 @@ const schema = z.object({
   REDIS_URL: z.string().optional(),
 
   SESSION_COOKIE_NAME: z.string().default('crm_sid'),
+  // Owner API token for the Claude MCP connector. Store only the SHA-256 hash (npm run mcp:token).
+  OWNER_API_TOKEN_SHA256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   DEVICE_COOKIE_NAME: z.string().default('crm_did'),
   CHALLENGE_COOKIE_NAME: z.string().default('crm_chal'),
   COOKIE_DOMAIN: z.string().optional(),

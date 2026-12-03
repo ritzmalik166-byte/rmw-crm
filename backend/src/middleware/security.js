@@ -10,6 +10,8 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
  */
 export function originCheck(req, _res, next) {
   if (SAFE.has(req.method)) return next();
+  // Bearer-token calls (Claude MCP connector) carry no cookies, so cross-site request forgery does not apply.
+  if (/^Bearer\s+/i.test(req.get('authorization') || '') && !req.headers.cookie) return next();
   const origin = req.get('origin') || (() => { try { return new URL(req.get('referer')).origin; } catch { return null; } })();
   if (!origin || !corsOrigins.includes(origin)) return next(forbidden('Request origin not allowed', 'CSRF_REJECTED'));
   return next();
