@@ -78,6 +78,7 @@ export const crmController = {
 
   async clientSources(req, res) { assertChannel(req, 'client'); ok(res, await leadService.clientSources(req)); },
   async metaForms(req, res) { assertChannel(req, 'meta'); ok(res, await metaAnalytics.leadForms(req, req.query)); },
+  async metaAdFacets(req, res) { assertChannel(req, 'meta'); ok(res, await leadService.metaAdFacets(req, { ...req.validQuery, channel: 'meta' })); },
   async metaPages(req, res) { assertChannel(req, 'meta'); ok(res, await metaAnalytics.pageCards(req)); },
 
   async notifications(req, res) {

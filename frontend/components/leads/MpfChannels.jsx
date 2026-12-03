@@ -180,6 +180,100 @@ function Highlight({ text, term }) {
 /** Every word of the query appears in the name (any order), so "terra hni" finds "Terra & Sol | HNI…". */
 const matchesWords = (name, words) => { const n = name.toLowerCase(); return words.every((w) => n.includes(w)); };
 
+const AD_LEVELS = [
+  { key: 'metaCampaign', facet: 'campaigns', label: 'Campaign', clears: ['adSet', 'ad'] },
+  { key: 'adSet', facet: 'adSets', label: 'Ad set', clears: ['ad'] },
+  { key: 'ad', facet: 'ads', label: 'Ad', clears: [] },
+];
+
+/** Type-ahead picker for one Meta ad level (campaign / ad set / ad), same word matching as the form search. */
+function AdLevelPicker({ label, items, value, onChange }) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const boxRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (!boxRef.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+  const pick = (v) => { onChange(v); setQ(''); setOpen(false); };
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = (words.length ? items.filter((it) => matchesWords(String(it.name), words)) : items).slice(0, 50);
+  const onKey = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi((h) => Math.min(h + 1, list.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+    else if (e.key === 'Enter' && open && list[hi]) { e.preventDefault(); pick(list[hi].name); }
+    else if (e.key === 'Escape') setOpen(false);
+  };
+
+  if (value) {
+    return (
+      <span className="inline-flex h-10 min-w-0 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 pl-3 pr-1 text-[12.5px] text-indigo-900">
+        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-indigo-500">{label}</span>
+        <span className="truncate" title={value}>{value}</span>
+        <button type="button" onClick={() => pick('')} aria-label={`Remove ${label.toLowerCase()} filter`} className="ml-auto shrink-0 rounded-full p-1 hover:bg-indigo-100"><X className="h-3.5 w-3.5" /></button>
+      </span>
+    );
+  }
+  return (
+    <div ref={boxRef} className="relative min-w-0">
+      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); setHi(0); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
+        placeholder={items.length ? `${label} · ${items.length}` : `${label} · none`} disabled={!items.length} aria-label={`Search ${label.toLowerCase()}`} role="combobox" aria-expanded={open}
+        className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/60 pl-8 pr-2 text-[16px] outline-none transition disabled:opacity-60 sm:text-[13px] focus:border-[hsl(var(--ring))] focus:bg-white focus:ring-2 focus:ring-[hsl(var(--ring)/0.15)]" />
+      {open && (
+        <div role="listbox" className="absolute left-0 right-0 top-[calc(100%+4px)] z-40 max-h-80 min-w-[260px] overflow-auto rounded-lg border bg-white py-1 shadow-lg">
+          {list.map((it, i) => (
+            <button key={it.name} type="button" role="option" aria-selected={false} onMouseEnter={() => setHi(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(it.name)}
+              className={cn('flex min-h-[40px] w-full items-center gap-3 px-3 py-1.5 text-left', i === hi ? 'bg-[hsl(var(--accent))]' : 'hover:bg-slate-50')}>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] text-slate-900" title={it.name}><Highlight text={String(it.name)} term={words[0]} /></span>
+                {it.lastLeadAt && <span className="block text-[11px] text-slate-500">Last lead {timeAgo(it.lastLeadAt)}</span>}
+              </span>
+              <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-slate-700">{it.total}</span>
+            </button>
+          ))}
+          {!list.length && <p className="px-3 py-4 text-center text-[13px] text-slate-500">No {label.toLowerCase()} matches “{q}”.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Campaign → ad set → ad filters for Meta leads. Lists cascade from the current Page, form, dates and choices. */
+function MetaAdFilters({ pageId, formId }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [range] = useLeadsRange();
+  const sel = Object.fromEntries(AD_LEVELS.map((l) => [l.key, params.get(l.key) || '']));
+  const fromTo = params.get('from') || params.get('to') ? { from: params.get('from') || undefined, to: params.get('to') || undefined } : { from: range.from, to: range.to };
+  const q = { channel: 'meta', pipeline: 'mpf', pageId: pageId || undefined, formId: formId || undefined, junk: params.get('junk') || undefined, ...fromTo, ...sel };
+  const { data } = useQuery({ queryKey: ['meta', 'ad-facets', q], queryFn: () => api(`/crm/meta/ad-facets${toQuery(q)}`), staleTime: 30_000, placeholderData: (prev) => prev });
+
+  const set = (level, v) => {
+    const next = new URLSearchParams(params.toString());
+    if (v) next.set(level.key, v); else next.delete(level.key);
+    level.clears.forEach((k) => next.delete(k));
+    next.delete('page');
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
+  const any = AD_LEVELS.some((l) => sel[l.key]);
+  if (!data || (!any && !data.campaigns.length && !data.adSets.length && !data.ads.length)) return null;
+  return (
+    <div className="border-t border-slate-100 px-3 py-2.5">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {AD_LEVELS.map((l) => <AdLevelPicker key={l.key} label={l.label} items={data[l.facet] || []} value={sel[l.key]} onChange={(v) => set(l, v)} />)}
+      </div>
+      {any && (
+        <button type="button" onClick={() => set({ key: 'metaCampaign', clears: ['adSet', 'ad'] }, '')} className="mt-1.5 text-[12px] font-medium text-[hsl(var(--primary))] hover:underline">Clear campaign filters</button>
+      )}
+    </div>
+  );
+}
+
 /**
  * Lead form picker for the opened Page: type-ahead search with suggestions (counts, last lead, keyboard ↑ ↓ Enter Esc),
  * quick-pick chips for the busiest forms, and the selected form shown as a removable chip. Sets ?formId=.
@@ -270,6 +364,7 @@ function MetaFormFilter({ forms, formId, page, backHref }) {
         )}
         <AllPagesLink href={backHref} />
       </div>
+      <MetaAdFilters pageId={page?.id} formId={formId} />
       {!current && top.length > 1 && (
         <div className="rounded-b-xl border-t border-slate-100 bg-slate-50/60 px-3 py-2.5">
           <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400"><FileText className="h-3.5 w-3.5" />Top forms</p>

@@ -59,6 +59,7 @@ export const leads = {
     pipeline: z.enum(['mpf', 'ct', 'ctmpl', 'rmw', 'career', 'general']).optional(),
     formType: optStr(80),
     clientName: optStr(150),
+    metaCampaign: optStr(255), adSet: optStr(255), ad: optStr(255),
     interest: optStr(100),
     sort: z.enum(['created_at', 'received_at', 'updated_at', 'name', 'status', 'website']).optional(),
     dir: z.enum(['asc', 'desc']).optional(),

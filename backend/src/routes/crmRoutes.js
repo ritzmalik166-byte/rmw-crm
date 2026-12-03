@@ -32,7 +32,8 @@ r.use(aiCallCrmRouter); // AI calling agent: calls, recordings, "Call with AI no
 
 r.get('/client-sources', requirePermission('lead.view'), h(c.clientSources));
 r.get('/meta/forms', requirePermission('lead.view'), h(c.metaForms));
-r.get('/meta/pages', requirePermission('lead.view'), h(c.metaPages));
+r.get('/meta/ad-facets', requirePermission('lead.view'), validate(s.listQuery, 'query'), h(c.metaAdFacets));
+r.get('/meta/pages',requirePermission('lead.view'), h(c.metaPages));
 
 r.get('/followups', validate(s.followupQuery, 'query'), h(c.listFollowups));
 r.patch('/followups/:id', validate(s.followupUpdate), h(c.updateFollowup));
