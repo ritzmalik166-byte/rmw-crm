@@ -5,6 +5,7 @@ import { validate } from '../validators/common.js';
 import { leads as s, notifications as n } from '../validators/schemas.js';
 import { asyncHandler as h } from '../utils/http.js';
 import { aiCallCrmRouter } from '../integrations/aicall/aiCall.routes.js';
+import { whatsappCrmRouter } from '../integrations/whatsapp/whatsapp.routes.js';
 
 const r = Router();
 r.use(authenticate, requireArea('crm'));
@@ -29,6 +30,7 @@ r.post('/leads/:id/followups', requirePermission('lead.view'), validate(s.follow
 r.post('/duplicates/:id/resolve', requirePermission('lead.merge'), validate(s.duplicate), h(c.resolveDuplicate));
 
 r.use(aiCallCrmRouter); // AI calling agent: calls, recordings, "Call with AI now"
+r.use(whatsappCrmRouter); // WhatsApp through AiSensy: message history, "Send WhatsApp", opt-out
 
 r.get('/client-sources', requirePermission('lead.view'), h(c.clientSources));
 r.get('/meta/forms', requirePermission('lead.view'), h(c.metaForms));

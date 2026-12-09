@@ -9,6 +9,7 @@ import { metaAdminRouter, metaSuperAdminRouter } from '../integrations/meta/meta
 import { leadCaptureAdminRouter, leadCaptureSuperAdminRouter } from './leadCaptureRoutes.js';
 import { metaFormAdminRouter, metaFormSuperAdminRouter } from './metaFormRoutes.js';
 import { aiCallSuperAdminRouter } from '../integrations/aicall/aiCall.routes.js';
+import { whatsappSuperAdminRouter } from '../integrations/whatsapp/whatsapp.routes.js';
 
 /** /api/admin: Admin and Super Admin. Each route also checks its own permission. */
 export const adminRouter = Router();
@@ -56,6 +57,7 @@ sa.use(metaSuperAdminRouter); // before /integrations/:id so "meta" is never rea
 sa.use(leadCaptureSuperAdminRouter);
 sa.use(metaFormSuperAdminRouter);
 sa.use(aiCallSuperAdminRouter);
+sa.use(whatsappSuperAdminRouter);
 
 sa.post('/user-requests/:id/approve', can('user.approve'), validate(s.approve), h(c.approve));
 sa.post('/user-requests/:id/reject', can('user.approve'), validate(s.reject), h(c.reject));

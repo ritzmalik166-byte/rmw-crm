@@ -94,6 +94,9 @@ const schema = z.object({
   BOLNA_API_KEY: z.string().optional(),
   BOLNA_AGENT_ID: z.string().optional(),
   BOLNA_FROM_NUMBER: z.string().optional(), // optional caller number, E.164 (+91…)
+  AISENSY_API_KEY: z.string().optional(), // AiSensy dashboard -> Manage / Developer -> API key
+  AISENSY_API_URL: z.string().default('https://backend.aisensy.com/campaign/t1/api/v2'),
+  WHATSAPP_DRY_RUN: bool(false), // TESTING: record WhatsApp messages as sent without calling AiSensy
 });
 
 const parsed = schema.safeParse(process.env);
