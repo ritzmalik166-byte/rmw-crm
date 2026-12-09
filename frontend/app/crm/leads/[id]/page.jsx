@@ -33,6 +33,7 @@ import { LEAD_SOURCE_TYPES } from '@/lib/leadSources';
 import { confirmAction } from '@/components/ui/confirm';
 import { AssignmentBanner } from '@/components/leads/AssignmentBanner';
 import { AiCallsPanel } from '@/components/leads/AiCalls';
+import { WhatsAppPanel } from '@/components/leads/WhatsAppMessages';
 const parse = (v, fallback) => (typeof v === 'string' ? (() => { try { return JSON.parse(v || 'null') ?? fallback; } catch { return fallback; } })() : v ?? fallback);
 
 function copy(text, label = 'Copied') {
@@ -131,6 +132,10 @@ const ACTIVITY = {
   AI_CALL_COMPLETED: { label: 'AI call completed', icon: Bot, tone: 'bg-emerald-50 text-emerald-600 ring-emerald-200' },
   AI_CALL_UNANSWERED: { label: 'AI call not answered', icon: PhoneMissed, tone: 'bg-amber-50 text-amber-600 ring-amber-200' },
   AI_CALL_CANCELLED: { label: 'AI call cancelled', icon: PhoneMissed, tone: 'bg-slate-100 text-slate-600 ring-slate-200' },
+  WHATSAPP_SENT: { label: 'WhatsApp sent', icon: WhatsAppIcon, tone: 'bg-emerald-50 text-emerald-600 ring-emerald-200' },
+  WHATSAPP_FAILED: { label: 'WhatsApp not sent', icon: WhatsAppIcon, tone: 'bg-red-50 text-red-600 ring-red-200' },
+  WHATSAPP_OPT_OUT: { label: 'Opted out of WhatsApp', icon: WhatsAppIcon, tone: 'bg-slate-100 text-slate-600 ring-slate-200' },
+  WHATSAPP_OPT_IN: { label: 'WhatsApp turned back on', icon: WhatsAppIcon, tone: 'bg-emerald-50 text-emerald-600 ring-emerald-200' },
 };
 
 function describeActivity(a) {
@@ -145,6 +150,9 @@ function describeActivity(a) {
   if (a.type === 'AI_CALL_COMPLETED') return [{ USER: 'Connected · customer hung up', AGENT: 'Connected · agent ended the call', SYSTEM: 'Connected · call dropped' }[m.endedBy] || 'Connected', m.summary].filter(Boolean).join(' · ');
   if (a.type === 'AI_CALL_STARTED') return `Attempt ${m.attempt || 1}`;
   if (a.type === 'AI_CALL_UNANSWERED') return [`Attempt ${m.attempt || 1}: ${m.status === 'BUSY' ? 'busy' : 'no answer'}`, m.retryAt ? `trying again ${formatDateTime(m.retryAt)}` : m.final ? 'no more attempts' : null].filter(Boolean).join(' · ');
+  if (a.type === 'WHATSAPP_SENT') return [m.template, m.trigger === 'NEW_LEAD' ? 'automatic welcome' : m.trigger === 'STATUS' ? `automatic · ${titleCase(m.status)}` : null, m.dryRun ? 'test mode' : null].filter(Boolean).join(' · ');
+  if (a.type === 'WHATSAPP_FAILED') return [m.template, m.error].filter(Boolean).join(' · ');
+  if (a.type === 'WHATSAPP_OPT_OUT') return m.by === 'aisensy' ? 'The customer opted out in AiSensy' : 'Set by the team';
   if (a.type === 'LEAD_MERGED') return m.mergedExternalId ? `Merged ${m.mergedExternalId} into this lead` : 'Merged into another lead';
   if (m.reason) return m.reason;
   return null;
@@ -526,6 +534,7 @@ function LeadDetailV2({ params }) {
               <TabsTrigger value="notes">Notes<Count n={lead.notes.length} /></TabsTrigger>
               <TabsTrigger value="followups">Follow-ups<Count n={openFollowups.length} alert={overdue} /></TabsTrigger>
               {can('aicall.view') && <TabsTrigger value="ai-calls"><Bot className="mr-1 h-3.5 w-3.5" />AI calls</TabsTrigger>}
+              {can('whatsapp.send') && <TabsTrigger value="whatsapp"><WhatsAppIcon className="mr-1 h-3.5 w-3.5" />WhatsApp</TabsTrigger>}
             </TabsList>
 
             <TabsContent value="activity">
@@ -622,6 +631,11 @@ function LeadDetailV2({ params }) {
             {can('aicall.view') && (
               <TabsContent value="ai-calls">
                 <AiCallsPanel leadId={lead.id} hasPhone={Boolean(lead.phone)} />
+              </TabsContent>
+            )}
+            {can('whatsapp.send') && (
+              <TabsContent value="whatsapp">
+                <WhatsAppPanel leadId={lead.id} />
               </TabsContent>
             )}
           </Tabs>
