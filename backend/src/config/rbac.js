@@ -37,6 +37,9 @@ export const PERMISSIONS = [
   ['aicall.view', 'ai calling', 'Listen to AI call recordings and read transcripts on leads they can see'],
   ['aicall.manage', 'ai calling', 'Configure the AI calling agent (on/off, websites, hours, script)'],
 
+  ['whatsapp.send', 'whatsapp', 'See WhatsApp messages on leads they can see and send approved templates to them'],
+  ['whatsapp.manage', 'whatsapp', 'Configure WhatsApp (AiSensy templates, automatic messages, on/off)'],
+
   ['integration.view', 'integration', 'View integrations and health'],
   ['integration.manage', 'integration', 'Manage integrations and keys'],
 
@@ -75,7 +78,7 @@ export const ROLES = [
     permissions: [
       'area.crm', 'area.admin',
       'lead.view', 'lead.view_all', 'lead.create', 'lead.edit', 'lead.assign', 'lead.reassign', 'lead.export', 'lead.merge', 'lead.channel.meta', 'lead.channel.client',
-      'aicall.view',
+      'aicall.view', 'whatsapp.send',
       'user.view', 'user.edit', 'user.disable',
       'role.view', 'team.manage', 'department.manage',
       'analytics.view', 'analytics.export',
@@ -84,7 +87,7 @@ export const ROLES = [
   },
   {
     code: 'NORMAL_USER', name: 'Normal User', level: 10, description: 'Marketing / sales employee',
-    permissions: ['area.crm', 'lead.view', 'lead.edit', 'aicall.view'],
+    permissions: ['area.crm', 'lead.view', 'lead.edit', 'aicall.view', 'whatsapp.send'],
   },
 ];
 

@@ -10,6 +10,7 @@ import { audit } from './auditService.js';
 import { notificationService } from '../notifications/notificationService.js';
 import { userRepo } from '../repositories/userRepo.js';
 import { scheduleForNewLead } from '../integrations/aicall/aiCall.service.js';
+import { queueForNewLead } from '../integrations/whatsapp/whatsapp.service.js';
 import { emitToWebsite, emitToUser, EVENTS } from '../realtime/socket.js';
 import { pickAssignee } from './leadAssignmentService.js';
 import { findBySourceLeadId, flagDuplicates } from './duplicateDetectionService.js';
@@ -153,6 +154,7 @@ export async function upsertCanonicalLead(website, c, { silent = false, assignme
   if (result.created && (!silent || fresh) && (!result.junk || isCareer)) {
     await audit('LEAD_CREATED', { entityType: 'lead', entityId: result.leadId, meta: { website: website.code, externalLeadId, via: 'integration', sourceType } });
     if (!isCareer) await scheduleForNewLead(result.leadId); // AI calling agent (no-op when switched off)
+    if (!isCareer) await queueForNewLead(result.leadId); // WhatsApp welcome message (no-op when switched off)
     const kind = isCareer ? 'career application' : 'lead';
     // Source-specific wording (e.g. "New Meta lead · Eldeco Group") is sent with the live event too, so the
     // on-screen popup matches the notification instead of a generic "New MPF lead".

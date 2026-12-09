@@ -270,6 +270,9 @@ export const leadService = {
       const evt = { id, ...statusChange, by: req.auth.user.id };
       emitToWebsite(lead.website_id, EVENTS.LEAD_STATUS_CHANGED, evt);
       if (lead.assigned_user_id && lead.assigned_user_id !== req.auth.user.id) emitToUser(lead.assigned_user_id, EVENTS.LEAD_STATUS_CHANGED, evt);
+      // WhatsApp message for the new stage, when a rule is set (dynamic import avoids a circular import).
+      const { queueForStatusChange } = await import('../integrations/whatsapp/whatsapp.service.js');
+      await queueForStatusChange(id, statusChange.to, req.auth.user.id);
     }
   },
 
