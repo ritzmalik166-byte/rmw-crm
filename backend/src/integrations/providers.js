@@ -11,6 +11,7 @@
  */
 import { LEAD_SOURCE_TYPES } from '../config/leadSources.js';
 import { isMetaConfigured, isWebhookConfigured, missingConfig } from './meta/meta.config.js';
+import * as aisensy from './whatsapp/aisensy.js';
 
 export const INTEGRATION_PROVIDERS = [
   {
@@ -24,10 +25,10 @@ export const INTEGRATION_PROVIDERS = [
   {
     key: LEAD_SOURCE_TYPES.WHATSAPP,
     name: 'WhatsApp',
-    description: 'WhatsApp Business conversations',
+    description: 'WhatsApp template messages to leads through AiSensy',
     category: 'MESSAGING',
-    implemented: false,
-    serverConfig: () => ({ configured: false, missing: [] }),
+    implemented: true,
+    serverConfig: () => ({ configured: aisensy.isConfigured(), missing: aisensy.missingConfig() }),
   },
 ];
 

@@ -1,5 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Search, Check, ArrowRight } from 'lucide-react';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { WhatsAppIcon } from '@/components/leads/LeadsWorkspace';
+import { useAuth } from '@/providers/AuthProvider';
 import { MetaLogo } from './MetaLogo';
 
 /** Opens the Meta card's Pages dialog (MetaIntegrationCard listens for it). */
@@ -24,7 +26,7 @@ const Brand = ({ src }) => (
 /** Catalog. `live` providers work today; the rest are listed so the team can see what is planned. */
 const CATALOG = [
   { key: 'META', name: 'Meta', desc: 'Facebook + Instagram Lead Ads, all Pages in one login', category: 'Ads', live: true, icon: <MetaLogo /> },
-  { key: 'WHATSAPP', name: 'WhatsApp Business', desc: 'Chats become leads; reply and send templates', category: 'Messaging', icon: <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#25D366] text-white"><WhatsAppIcon className="h-5 w-5" /></span> },
+  { key: 'WHATSAPP', name: 'WhatsApp (AiSensy)', desc: 'Welcome and stage messages to leads, plus one-off template sends', category: 'Messaging', live: true, icon: <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#25D366] text-white"><WhatsAppIcon className="h-5 w-5" /></span> },
   { key: 'LINKEDIN', name: 'LinkedIn Lead Gen', desc: 'Lead Gen Form submissions from LinkedIn ads', category: 'Ads', icon: <Brand src="/brands/linkedin.svg" /> },
   { key: 'GOOGLE_ADS', name: 'Google Ads', desc: 'Lead form extensions from Search, YouTube and Discovery', category: 'Ads', icon: <Brand src="/brands/google-ads.svg" /> },
   { key: '99ACRES', name: '99acres', desc: 'Property enquiries from your 99acres listings', category: 'Marketplace', icon: <Brand src="/brands/99acres.png" /> },
@@ -42,6 +44,10 @@ export function IntegrationMarketplace({ open, onOpenChange, onManageMeta }) {
   const [cat, setCat] = useState('All');
   const status = useQuery({ queryKey: ['meta', 'status'], queryFn: () => api('/manage/integrations/meta/status'), enabled: open });
   const metaConnected = status.data && !['NOT_CONNECTED', 'NOT_CONFIGURED'].includes(status.data.state);
+  const router = useRouter();
+  const { me } = useAuth();
+  const wa = useQuery({ queryKey: ['whatsapp', 'status'], queryFn: () => api('/manage/integrations/whatsapp/status'), enabled: open });
+  const waConnected = wa.data?.state === 'CONNECTED';
 
   const connect = useMutation({
     mutationFn: () => api('/manage/integrations/meta/connect', { method: 'POST' }),
@@ -56,6 +62,12 @@ export function IntegrationMarketplace({ open, onOpenChange, onManageMeta }) {
 
   const choose = (item) => {
     if (!item.live) { toast.info(`${item.name} is coming soon. We'll enable it here as soon as it's ready.`); return; }
+    if (item.key === 'WHATSAPP') {
+      if (!me?.areas?.superAdmin) { toast.info('WhatsApp is set up in the Super Admin panel. Ask a Super Admin to open Super Admin → WhatsApp.'); return; }
+      onOpenChange(false);
+      router.push('/super-admin/whatsapp');
+      return;
+    }
     if (item.key === 'META') {
       if (status.data?.state === 'NOT_CONFIGURED') { toast.error(`Meta is not configured on the server: ${status.data.missingConfig.join(', ')}`); return; }
       if (metaConnected) {
@@ -88,7 +100,7 @@ export function IntegrationMarketplace({ open, onOpenChange, onManageMeta }) {
         </div>
         <div className="grid max-h-[60vh] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
           {list.map((i) => {
-            const connected = i.key === 'META' && metaConnected;
+            const connected = (i.key === 'META' && metaConnected) || (i.key === 'WHATSAPP' && waConnected);
             return (
               <button key={i.key} type="button" onClick={() => choose(i)} disabled={i.key === 'META' && connect.isPending}
                 className={`group flex items-start gap-3 rounded-lg border p-3 text-left transition ${i.live ? 'hover:border-blue-300 hover:bg-blue-50/40' : 'opacity-70 hover:bg-slate-50'}`}>
@@ -102,7 +114,7 @@ export function IntegrationMarketplace({ open, onOpenChange, onManageMeta }) {
                   <span className="mt-0.5 block text-[12.5px] text-slate-500">{i.desc}</span>
                   {i.live && (
                     <span className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-blue-700 group-hover:underline">
-                      {connected ? 'Manage Pages' : connect.isPending ? 'Opening Facebook…' : 'Connect'}<ArrowRight className="h-3 w-3" />
+                      {i.key === 'WHATSAPP' ? (connected ? 'Manage' : 'Set up') : connected ? 'Manage Pages' : connect.isPending ? 'Opening Facebook…' : 'Connect'}<ArrowRight className="h-3 w-3" />
                     </span>
                   )}
                 </span>
