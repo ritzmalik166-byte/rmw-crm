@@ -278,6 +278,25 @@ export async function listForLead(req, leadId) {
   };
 }
 
+/** Small summary for the WhatsApp card on the Integrations page (no message contents). */
+export async function integrationStatus() {
+  const cfg = await getConfig();
+  const configured = aisensy.isConfigured();
+  const row = await one("SELECT COUNT(*) n, MAX(sent_at) last_sent FROM whatsapp_messages WHERE status = 'SENT' AND created_at > NOW(3) - INTERVAL 30 DAY");
+  return {
+    state: !configured ? 'NOT_CONFIGURED' : cfg.systemOn && cfg.campaigns.length ? 'CONNECTED' : 'SETUP_REQUIRED',
+    provider: 'AiSensy',
+    configured,
+    missingConfig: aisensy.missingConfig(),
+    dryRun: aisensy.isDryRun(),
+    systemOn: cfg.systemOn,
+    templates: cfg.campaigns.length,
+    automations: cfg.rules.length,
+    sent30d: Number(row?.n || 0),
+    lastSentAt: row?.last_sent || null,
+  };
+}
+
 export async function overview() {
   const cfg = await getConfig();
   const [stats, recent, statuses, websites] = await Promise.all([
