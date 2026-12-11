@@ -210,3 +210,13 @@ html[data-ui='v1'] thead { background: linear-gradient(180deg, rgb(248 250 252),
 @media (max-width: 1023.98px) {
   [data-sonner-toaster][data-y-position='bottom'] { bottom: calc(env(safe-area-inset-bottom) + 84px) !important; }
 }
+
+/* Lead grid: an always-visible sideways slider. macOS hides overlay scrollbars until you scroll, so the
+   standard scrollbar-* properties are reset here to let the ::-webkit-scrollbar styling (always drawn) apply. */
+.grid-scroll { scrollbar-width: auto; scrollbar-color: auto; }
+.grid-scroll::-webkit-scrollbar { width: 12px; height: 14px; }
+.grid-scroll::-webkit-scrollbar-track { background: #eef1f5; border-top: 1px solid #e2e8f0; }
+.grid-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; border: 3px solid #eef1f5; background-clip: padding-box; }
+.grid-scroll::-webkit-scrollbar-thumb:hover { background-color: #64748b; }
+.grid-scroll::-webkit-scrollbar-corner { background: #eef1f5; }
+@supports not selector(::-webkit-scrollbar) { .grid-scroll { scrollbar-width: auto; scrollbar-color: #94a3b8 #eef1f5; } }
