@@ -5,13 +5,13 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { Download, Plus, Search, UserPlus, Tag, Copy, X, Phone, Mail, CalendarClock, SlidersHorizontal, RefreshCw, ArrowRightLeft, ChevronDown, Check, FileText, CircleDot, UserRound, ArrowDownUp } from 'lucide-react';
+import { Download, Plus, Search, UserPlus, Tag, Copy, X, Phone, Mail, CalendarClock, Clock, SlidersHorizontal, RefreshCw, ArrowRightLeft, ChevronDown, Check, FileText, CircleDot, UserRound, ArrowDownUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, apiMessage } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
 import { useDebounced, useLookups } from '@/lib/hooks';
 import { PIPELINES, PipelineLogo, usePipelineOrder } from '@/lib/pipelines';
-import { cn, formatDateTime, timeAgo, toQuery } from '@/lib/utils';
+import { cn, formatDate, formatDateTime, formatTime, timeAgo, toQuery } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { SearchInput } from '@/components/ui/search-input';
@@ -131,6 +131,7 @@ function LeadCard({ lead: l, pipelineKey, editable, canTransfer, me, onTransfer,
             </div>
             <p className="truncate text-[12.5px] text-slate-600">{['LANDING_PAGE', 'META_FORM', 'META'].includes(l.source_type) && l.form_name ? <b className="font-semibold text-indigo-600">{l.form_name} · </b> : null}{l.interest || l.form_type || l.external_lead_id}</p>
             {l.phone && <p className="truncate text-[12px] tabular-nums text-slate-500">{l.phone}</p>}
+            <p className="flex items-center gap-1 truncate text-[11.5px] tabular-nums text-slate-500"><Clock className="h-3 w-3 shrink-0 text-slate-400" />Arrived {formatDateTime(l.received_at || l.created_at)}</p>
             {(l.location || l.source) && (
               <p className="truncate text-[11.5px] text-slate-400">{[l.location, l.source && `${l.source}${l.medium && l.medium !== 'none' ? ` / ${l.medium}` : ''}`].filter(Boolean).join(' · ')}</p>
             )}
@@ -191,6 +192,7 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
   const editable = can('lead.edit');
   const cols = [
     { key: 'lead', label: 'Lead', w: 240 },
+    { key: 'received', label: 'Arrived on', w: 150 },
     { key: 'contact', label: 'Contact', w: 220 },
     p.showWebsite && { key: 'site', label: 'Site', w: 88 },
     { key: 'interest', label: channel === 'client' ? 'Client / project' : p.interestLabel, w: 250 },
@@ -199,7 +201,6 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
     { key: 'status', label: 'Status', w: 136 },
     { key: 'owner', label: 'Owner', w: 170 },
     { key: 'followup', label: 'Next follow-up', w: 150 },
-    { key: 'received', label: 'Received', w: 160 },
   ].filter(Boolean);
   const GUTTER = 68;
   const minWidth = GUTTER + cols.reduce((s, c) => s + c.w, 0);
@@ -230,6 +231,7 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
               const sel = selected.includes(l.id);
               const canMove = l.assigned_user_id ? can('lead.reassign') : can('lead.assign');
               const formName = ['LANDING_PAGE', 'META_FORM', 'META'].includes(l.source_type) && l.form_name;
+              const arrived = l.received_at || l.created_at;
               return (
                 <tr key={l.id} data-state={sel ? 'selected' : undefined} className="group bg-white transition-colors even:bg-[#f9fafc] hover:bg-[#f1f6fd] data-[state=selected]:bg-[#e9f1fc]">
                   {/* Gutter: checkbox + row number */}
@@ -249,6 +251,13 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
                       {!!l.is_duplicate_suspect && <Badge variant="warning" className="shrink-0 px-1 py-0 text-[9.5px]" title="Possible duplicate"><Copy className="mr-0.5 h-2.5 w-2.5" />Dup?</Badge>}
                     </div>
                     {l.form_type && pipelineKey !== 'career' && <div className="truncate text-[10.5px] text-slate-400">{l.form_type}</div>}
+                  </td>
+
+                  {/* Arrival date + time */}
+                  <td className={CELL} title={`Arrived: ${formatDateTime(arrived)} (${timeAgo(arrived)})\nImported to CRM: ${formatDateTime(l.created_at)}`}>
+                    <div className="truncate font-medium tabular-nums text-slate-800">{formatDate(arrived)}</div>
+                    <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] tabular-nums text-slate-500"><Clock className="h-3 w-3 shrink-0 text-slate-400" />{formatTime(arrived)}</div>
+                    <div className="truncate text-[10.5px] text-slate-400">{timeAgo(arrived)}</div>
                   </td>
 
                   {/* Contact */}
@@ -299,12 +308,8 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
                     </div>
                   </td>
 
-                  <td className={cn(CELL, 'text-[12px]')}><FollowupCell at={l.next_followup_at} /></td>
+                  <td className={cn(CELL, 'border-r-0 text-[12px]')}><FollowupCell at={l.next_followup_at} /></td>
 
-                  <td className={cn(CELL, 'border-r-0')} title={`Imported to CRM: ${formatDateTime(l.created_at)}`}>
-                    <div className="truncate tabular-nums text-slate-700">{formatDateTime(l.received_at || l.created_at)}</div>
-                    <div className="text-[11px] text-slate-400">{timeAgo(l.received_at || l.created_at)}</div>
-                  </td>
                 </tr>
               );
             })}

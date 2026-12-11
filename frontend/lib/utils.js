@@ -10,6 +10,8 @@ const df = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', ye
 
 export const formatDateTime = (v) => (v ? dtf.format(new Date(v)) : '—');
 export const formatDate = (v) => (v ? df.format(new Date(v)) : '—');
+const tf = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+export const formatTime = (v) => (v ? tf.format(new Date(v)) : '—');
 
 export function timeAgo(v) {
   if (!v) return '—';
