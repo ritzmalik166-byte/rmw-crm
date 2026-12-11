@@ -207,7 +207,7 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
 
   return (
     <div className="hidden xl:block">
-      <div className="max-h-[calc(100dvh-230px)] min-h-[320px] overflow-auto overscroll-x-contain [scrollbar-width:thin]">
+      <div className="max-h-[calc(100dvh-230px)] min-h-[320px] grid-scroll overflow-auto overscroll-x-contain">
         <table className="w-full table-fixed border-separate border-spacing-0 text-[12.5px] text-slate-700" style={{ minWidth }}>
           <colgroup>
             <col style={{ width: GUTTER }} />
