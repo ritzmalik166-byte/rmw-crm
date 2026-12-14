@@ -4,6 +4,9 @@
  *   GET or POST {APP_URL}/api/public/leads?api_key=KEY&name=..&phone=..&email=..&message=..&project=..
  *               &utm_source=..&utm_medium=..&utm_campaign=..&gclid=..&page_url=..
  *
+ * Any traffic source works: utm_* tags, plain source / medium / campaign, a network click ID (Taboola tblci,
+ * Outbrain obclid, TikTok ttclid, LinkedIn li_fat_id ... see AD_CLICK_IDS) or just the referrer.
+ *
  * Sell.do-style fields are accepted too (sell_do[form][lead][name|email|phone], sell_do[form][note][content],
  * sell_do[campaign][srd]), so a client moving from Sell.do only swaps the URL and key.
  *
@@ -104,9 +107,13 @@ export const leadCaptureService = {
     if (!website) throw notFound('Pipeline for this key no longer exists');
 
     const attribution = extractAttribution(input);
+    // Pages without UTM tags can name the channel directly: source=taboola&medium=native&campaign=diwali.
+    attribution.utm_source = attribution.utm_source || clean(pick(input, 'source', 'lead_source', 'traffic_source', 'src'), 255);
+    attribution.utm_medium = attribution.utm_medium || clean(pick(input, 'medium', 'lead_medium'), 255);
+    attribution.utm_campaign = attribution.utm_campaign || clean(pick(input, 'campaign', 'campaign_name'), 255);
     attribution.landing_page = attribution.landing_page || clean(input.pageUrl, 2048) || clean(req.get('referer'), 2048);
     attribution.page_name = attribution.page_name || clean(input.formName, 255);
-    attribution.extra = { capture_key: key.name, campaign_code: input.campaignCode || undefined };
+    attribution.extra = { capture_key: key.name, campaign_code: input.campaignCode || undefined, click_ids: attribution.click_ids };
 
     const rawId = `LC${key.id}-${Date.now().toString(36)}${randomToken(4).replace(/[^A-Za-z0-9]/g, '').slice(0, 5)}`.toUpperCase();
     const extraFields = Object.fromEntries(Object.entries(input).filter(([k, v]) => /^(cf_|custom_|q_)/.test(k) && typeof v !== 'object').slice(0, 30)
