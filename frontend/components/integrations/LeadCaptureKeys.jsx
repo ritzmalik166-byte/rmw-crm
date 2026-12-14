@@ -39,12 +39,13 @@ function snippets(endpoint, apiKey, project) {
 (function () {
   var ENDPOINT = '${endpoint}';
   var API_KEY = '${apiKey}';
-  var TRACK = ['gclid', 'gbraid', 'wbraid', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  var TRACK = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'source', 'medium', 'campaign',
+    'gclid', 'gbraid', 'wbraid', 'dclid', 'fbclid', 'msclkid', 'tblci', 'obclid', 'dicbo', 'ttclid', 'li_fat_id', 'twclid', 'ScCid', 'epik', 'rdt_cid', 'qclid'];
 
-  // 1. Remember the Google Ads click (gclid) and UTM tags from the ad URL for 90 days.
+  // 1. Remember where the visitor came from: UTM tags and the ad network's click ID (Google, Meta, Taboola, Outbrain, TikTok, LinkedIn ...).
   var qs = new URLSearchParams(location.search);
   TRACK.forEach(function (k) { if (qs.get(k)) try { localStorage.setItem('crm_' + k, qs.get(k)); } catch (e) {} });
-  if (!sessionStorage.getItem('crm_landing')) try { sessionStorage.setItem('crm_landing', location.href); } catch (e) {}
+  if (!sessionStorage.getItem('crm_landing')) try { sessionStorage.setItem('crm_landing', location.href); sessionStorage.setItem('crm_referrer', document.referrer); } catch (e) {}
 
   // 2. Every form with data-crm-form sends its fields + tracking to the CRM.
   document.querySelectorAll('form[data-crm-form]').forEach(function (form) {
@@ -55,7 +56,7 @@ function snippets(endpoint, apiKey, project) {
       data.form_name = form.getAttribute('data-crm-form') || 'Landing page';
       data.page_url = location.href;
       data.landing_page = sessionStorage.getItem('crm_landing') || location.href;
-      data.referrer = document.referrer;
+      data.referrer = sessionStorage.getItem('crm_referrer') || document.referrer;
       TRACK.forEach(function (k) { var v = localStorage.getItem('crm_' + k); if (v && !data[k]) data[k] = v; });
       var btn = form.querySelector('[type=submit]'); if (btn) btn.disabled = true;
       fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
@@ -168,7 +169,7 @@ function CodeDialog({ open, onOpenChange, row, endpoint }) {
           <CodeBlock label="2. Form markup example" code={s.form} />
           <CodeBlock label="Quick test / GET URL (Sell.do style)" code={s.getUrl} />
           <CodeBlock label="Server-to-server (JSON POST)" code={s.server} />
-          <p className="text-[12px] text-slate-500">Google Ads: keep auto-tagging ON (adds gclid) and use the Final URL suffix <code>utm_source=google&amp;utm_medium=cpc&amp;utm_campaign={'{campaignid}'}</code>. Fields accepted: name, phone, email, message, project, city, budget, form_name, page_url, utm_*, gclid, plus Sell.do style sell_do[form][lead][name|email|phone].</p>
+          <p className="text-[12px] text-slate-500">Google Ads: keep auto-tagging ON (adds gclid) and use the Final URL suffix <code>utm_source=google&amp;utm_medium=cpc&amp;utm_campaign={'{campaignid}'}</code>. Other networks (Taboola, Outbrain, TikTok, LinkedIn, Bing ...): tag the ad URL with <code>utm_source=taboola&amp;utm_medium=native</code>; if there are no tags, the network&apos;s click ID or the referrer is used to name the source. Fields accepted: name, phone, email, message, project, city, budget, form_name, page_url, utm_* (or source / medium / campaign), any click ID, plus Sell.do style sell_do[form][lead][name|email|phone].</p>
         </div>
       </DialogContent>
     </Dialog>
