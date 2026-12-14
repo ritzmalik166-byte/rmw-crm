@@ -30,3 +30,16 @@ test('lead capture: body overrides query, first/last name, honeypot', () => {
   assert.equal(flattenInput({}, { first_name: 'Asha', last_name: 'Rao' }).name, 'Asha Rao');
   assert.equal(f.honeypot, 'bot');
 });
+
+test('lead capture: any traffic source is recognised', () => {
+  const src = (o) => { const d = deriveSourceMedium(extractAttribution(o)); return `${d.source}/${d.medium}`; };
+  assert.equal(src({ utm_source: 'taboola', utm_medium: 'native', tblci: 'x' }), 'taboola/native', 'UTM wins');
+  assert.equal(src({ tblci: 'GiB_abc' }), 'taboola/native', 'Taboola click ID alone');
+  assert.equal(src({ obclid: 'x' }), 'outbrain/native');
+  assert.equal(src({ ttclid: 'x' }), 'tiktok/paid_social');
+  assert.equal(src({ ScCid: 'x' }), 'snapchat/paid_social');
+  assert.equal(src({ gbraid: 'x' }), 'google/cpc');
+  assert.equal(src({ referrer: 'https://trc.taboola.com/x' }), 'taboola/native');
+  assert.equal(src({ referrer: 'https://news.example.com/a' }), 'news.example.com/referral');
+  assert.deepEqual(extractAttribution({ tblci: 'a', ttclid: 'b' }).click_ids, { tblci: 'a', ttclid: 'b' });
+});
