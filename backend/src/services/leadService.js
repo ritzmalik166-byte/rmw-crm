@@ -453,7 +453,15 @@ export const leadService = {
       if (/^[=+\-@]/.test(s)) s = `'${s}`; // spreadsheet formula injection guard
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
-    return [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n');
+    // Excel turns long digit strings (phones, ids) into numbers shown as 9.19876E+11. Emit them as ="..."
+    // text formulas so they open exactly as stored. Only plain phone/id characters, so no injection risk.
+    const TEXT_COLS = new Set(['phone', 'external_lead_id']);
+    const cell = (c, v) => {
+      const s = v === null || v === undefined ? '' : String(v).trim();
+      if (TEXT_COLS.has(c) && /^[+\d][\d\s()-]*$/.test(s)) return `"=""${s}"""`;
+      return esc(v);
+    };
+    return [cols.join(','), ...rows.map((r) => cols.map((c) => cell(c, r[c])).join(','))].join('\n');
   },
 
   async dailyTrend(req, channel = null, days = 7) {
