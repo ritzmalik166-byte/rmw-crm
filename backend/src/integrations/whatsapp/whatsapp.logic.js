@@ -15,16 +15,41 @@ export const PARAM_FIELDS = Object.freeze({
   city: 'Lead location',
   advisor_name: 'Assigned salesperson name',
   advisor_phone: 'Assigned salesperson mobile',
+  page_link: 'Page the lead enquired on (MPF project page, else the form page, else the website home page)',
 });
+
+/** Media URL value meaning "the image of the project the lead asked about", read from its page (og:image). */
+export const PROJECT_IMAGE = '{project_image}';
 
 /** Used when a lead field is empty, so AiSensy never gets a blank parameter. */
 const FALLBACK = Object.freeze({
   first_name: 'there', name: 'there', brand: 'our team', project: 'your enquiry', city: 'your city',
-  advisor_name: 'our advisor', advisor_phone: '',
+  advisor_name: 'our advisor', advisor_phone: '', page_link: '',
 });
 
 /** Lead status codes (plus NEW_LEAD) that can trigger an automatic message. */
 export const TRIGGER_NEW_LEAD = 'NEW_LEAD';
+
+/** Triggers fired by the AI calling agent once a lead's call is over. Labels are shown in Super Admin → WhatsApp. */
+export const AI_CALL_TRIGGERS = Object.freeze({
+  AI_CALL_NOT_REACHED: 'AI call could not reach the lead (all attempts unanswered or busy)',
+  AI_CALL_INTERESTED: 'AI call: lead is interested',
+  AI_CALL_CALLBACK: 'AI call: lead asked for a call back',
+  AI_CALL_NOT_INTERESTED: 'AI call: lead is not interested',
+});
+export const isAiCallTrigger = (t) => Object.prototype.hasOwnProperty.call(AI_CALL_TRIGGERS, t);
+
+/**
+ * The WhatsApp trigger for a finished AI call, or null. A call that will be retried fires nothing: only the
+ * last unanswered attempt counts. Wrong number and "do not call" never get WhatsApp.
+ */
+export function aiCallTrigger({ status, outcome, finalAttempt }) {
+  if (status === 'COMPLETED') {
+    return { INTERESTED: 'AI_CALL_INTERESTED', CALLBACK: 'AI_CALL_CALLBACK', NOT_INTERESTED: 'AI_CALL_NOT_INTERESTED' }[outcome] || null;
+  }
+  if ((status === 'NO_ANSWER' || status === 'BUSY') && finalAttempt) return 'AI_CALL_NOT_REACHED';
+  return null;
+}
 
 /**
  * Lead sources that only get WhatsApp when "Meta and client leads" is switched on: Meta Lead Ads, client landing
@@ -63,7 +88,10 @@ function cleanCampaign(c) {
   if (!campaignName || campaignName.includes('/')) return null; // AiSensy rejects names containing "/"
   const key = KEY.test(String(c.key || '')) ? String(c.key) : keyFrom(c.label || campaignName);
   if (!key) return null;
-  const mediaUrl = /^https:\/\/\S+$/i.test(String(c.mediaUrl || '').trim()) ? String(c.mediaUrl).trim().slice(0, 1000) : '';
+  const rawMedia = String(c.mediaUrl || '').trim();
+  const mediaUrl = rawMedia === PROJECT_IMAGE || /^https:\/\/\S+$/i.test(rawMedia) ? rawMedia.slice(0, 1000) : '';
+  const fallback = String(c.mediaFallbackUrl || '').trim();
+  const mediaFallbackUrl = mediaUrl === PROJECT_IMAGE && /^https:\/\/\S+$/i.test(fallback) ? fallback.slice(0, 1000) : '';
   return {
     key,
     label: String(c.label || campaignName).trim().slice(0, 100),
@@ -71,6 +99,7 @@ function cleanCampaign(c) {
     params: (Array.isArray(c.params) ? c.params : []).map((p) => String(p ?? '').slice(0, 300)).slice(0, 20),
     mediaUrl,
     mediaFilename: mediaUrl ? String(c.mediaFilename || '').trim().slice(0, 190) || 'file' : '',
+    mediaFallbackUrl,
   };
 }
 
@@ -118,7 +147,53 @@ export function leadVars(lead, advisor) {
     city: String(lead?.location || '').trim(),
     advisor_name: String(advisor?.full_name || '').trim(),
     advisor_phone: advisor?.mobile ? String(advisor.mobile).trim() : '',
+    page_link: pageLink(lead),
   };
+}
+
+/** "mypropertyfact.in/x?utm=1" -> "https://mypropertyfact.in/x". Only http(s) web addresses; anything else is ''. */
+export function publicUrl(v) {
+  let s = String(v || '').trim();
+  if (!s) return '';
+  if (!/^https?:\/\//i.test(s)) s = `https://${s.replace(/^\/+/, '')}`;
+  try {
+    const u = new URL(s);
+    if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) return '';
+    u.protocol = 'https:'; u.search = ''; u.hash = '';
+    return u.toString().replace(/\/$/, '');
+  } catch { return ''; }
+}
+
+const parseObj = (v) => {
+  if (v && typeof v === 'object') return v;
+  try { return JSON.parse(v) || {}; } catch { return {}; }
+};
+
+/** The page to link the lead to: the MPF project page, else the page the form was on, else the website home page. */
+export function pageLink(lead) {
+  const extra = parseObj(lead?.extra);
+  return publicUrl(extra.projectLink) || publicUrl(lead?.landing_page) || publicUrl(lead?.website_domain);
+}
+
+/** True when the page belongs to the lead's own website, so the CRM may open it to read the project image. */
+export function sameSite(url, domain) {
+  const host = (() => { try { return new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } })();
+  const site = String(domain || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+  return Boolean(host && site && (host === site || host.endsWith(`.${site}`)));
+}
+
+/** The og:image (or twitter:image) https URL in a page's HTML, or ''. */
+export function ogImageFrom(html) {
+  const tags = String(html || '').match(/<meta\b[^>]*>/gi) || [];
+  for (const want of ['og:image', 'og:image:secure_url', 'twitter:image']) {
+    for (const t of tags) {
+      const key = (t.match(/(?:property|name)\s*=\s*["']([^"']+)["']/i) || [])[1];
+      if (String(key).toLowerCase() !== want) continue;
+      const url = ((t.match(/content\s*=\s*["']([^"']+)["']/i) || [])[1] || '').replace(/&amp;/g, '&').trim();
+      if (/^https:\/\/\S+$/i.test(url)) return url.slice(0, 1000);
+    }
+  }
+  return '';
 }
 
 /** Fill "{field}" placeholders. Empty fields use a friendly fallback; text outside placeholders is kept as is. */

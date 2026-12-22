@@ -13,9 +13,10 @@ import { audit } from '../../services/auditService.js';
 import { loadVisibleLead } from '../../services/leadService.js';
 import { notificationService } from '../../notifications/notificationService.js';
 import * as aisensy from './aisensy.js';
+import { projectImageFor } from './projectImage.js';
 import {
   resolveConfig, rulesFor, leadVars, buildParams, plannedSendTime, inSendingWindow, nextWindowStart, retryDelayMinutes,
-  toIndianMobileE164, TRIGGER_NEW_LEAD, PARAM_FIELDS, sourceAllowed,
+  toIndianMobileE164, TRIGGER_NEW_LEAD, PARAM_FIELDS, sourceAllowed, AI_CALL_TRIGGERS, isAiCallTrigger, PROJECT_IMAGE, pageLink,
 } from './whatsapp.logic.js';
 
 const SKIP_LABEL = {
@@ -23,6 +24,7 @@ const SKIP_LABEL = {
   junk: 'Lead is marked junk / test', opted_out: 'Customer opted out of WhatsApp', invalid_phone: 'No valid Indian mobile number',
   sent_recently: 'This template was already sent to this number recently', campaign_removed: 'The template was removed from the settings',
   meta_client_off: 'WhatsApp is only for website and app leads (Meta and client leads are switched off)',
+  no_image: 'No project image was found for this lead and the template has no fallback image',
 };
 const MAX_ATTEMPTS = 3;
 
@@ -54,9 +56,19 @@ export async function saveConfig(input, userId) {
 /* ---------------- Eligibility ---------------- */
 function loadLead(leadId) {
   return one(
-    `SELECT l.*, w.code AS website_code, w.name AS website_name, s.code AS status_code
-     FROM leads l JOIN websites w ON w.id = l.website_id JOIN lead_statuses s ON s.id = l.status_id WHERE l.id = ?`, [leadId],
+    `SELECT l.*, w.code AS website_code, w.name AS website_name, w.domain AS website_domain, s.code AS status_code,
+            la.landing_page
+     FROM leads l JOIN websites w ON w.id = l.website_id JOIN lead_statuses s ON s.id = l.status_id
+     LEFT JOIN lead_attributions la ON la.lead_id = l.id WHERE l.id = ?`, [leadId],
   );
+}
+
+/** The header media for this lead: a fixed file, or the lead's project image (else the fallback image). */
+async function mediaFor(campaign, lead) {
+  if (!campaign.mediaUrl) return null;
+  if (campaign.mediaUrl !== PROJECT_IMAGE) return { url: campaign.mediaUrl, filename: campaign.mediaFilename };
+  const url = (await projectImageFor(pageLink(lead), lead.website_domain)) || campaign.mediaFallbackUrl;
+  return url ? { url, filename: campaign.mediaFilename || 'project.jpg' } : null;
 }
 
 /** Why this lead must not get a message now (a SKIP_LABEL key), or null when it can. */
@@ -93,7 +105,8 @@ async function queueRules(leadId, trigger, userId = null) {
     const r = await query(
       `INSERT INTO whatsapp_messages (lead_id, campaign_key, campaign_name, trigger_type, trigger_status, status, scheduled_at, to_phone, created_by)
        VALUES (?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?)`,
-      [leadId, rule.campaignKey, rule.campaign.campaignName, trigger === TRIGGER_NEW_LEAD ? 'NEW_LEAD' : 'STATUS', trigger === TRIGGER_NEW_LEAD ? null : trigger,
+      [leadId, rule.campaignKey, rule.campaign.campaignName,
+        trigger === TRIGGER_NEW_LEAD ? 'NEW_LEAD' : isAiCallTrigger(trigger) ? 'AI_CALL' : 'STATUS', trigger === TRIGGER_NEW_LEAD ? null : trigger,
         plannedSendTime(new Date(), cfg, rule.delayMinutes), toIndianMobileE164(lead.phone), userId],
     );
     ids.push(r.insertId);
@@ -114,6 +127,15 @@ export async function queueForNewLead(leadId) {
 export async function queueForStatusChange(leadId, statusCode, userId) {
   try { return await queueRules(leadId, String(statusCode).toUpperCase(), userId); } catch (err) {
     logger.error({ leadId, statusCode, err: err.message }, 'WhatsApp queueing for status change failed');
+    return [];
+  }
+}
+
+/** Called by the AI calling agent after a lead's call is over (see aiCallTrigger). Never throws. */
+export async function queueForAiCall(leadId, trigger) {
+  if (!isAiCallTrigger(trigger)) return [];
+  try { return await queueRules(leadId, trigger); } catch (err) {
+    logger.error({ leadId, trigger, err: err.message }, 'WhatsApp queueing after AI call failed');
     return [];
   }
 }
@@ -193,6 +215,8 @@ async function claimAndSend(messageId) {
 
   const advisor = lead.assigned_user_id ? await one('SELECT full_name, mobile FROM users WHERE id = ?', [lead.assigned_user_id]) : null;
   const params = buildParams(campaign, leadVars(lead, advisor));
+  const media = await mediaFor(campaign, lead);
+  if (campaign.mediaUrl && !media) return skip('no_image');
   await query('UPDATE whatsapp_messages SET params = ?, provider = ?, campaign_name = ? WHERE id = ?', [JSON.stringify(params), aisensy.providerId(), campaign.campaignName, messageId]);
   try {
     const { messageId: providerId } = await aisensy.sendTemplate({
@@ -201,7 +225,7 @@ async function claimAndSend(messageId) {
       userName: lead.name || 'Customer',
       templateParams: params,
       source: `RMW CRM · ${lead.website_code}`,
-      media: campaign.mediaUrl ? { url: campaign.mediaUrl, filename: campaign.mediaFilename } : null,
+      media,
     });
     await query("UPDATE whatsapp_messages SET status = 'SENT', provider_message_id = ?, sent_at = NOW(3), error = NULL, error_code = NULL WHERE id = ?", [providerId, messageId]);
     await query("INSERT INTO lead_activities (lead_id, user_id, type, meta) VALUES (?, ?, 'WHATSAPP_SENT', ?)",
@@ -311,6 +335,7 @@ export async function overview() {
   return {
     config: cfg,
     statuses, websites,
+    aiCallTriggers: Object.entries(AI_CALL_TRIGGERS).map(([code, label]) => ({ code, label })),
     provider: { configured: aisensy.isConfigured(), missing: aisensy.missingConfig(), dryRun: aisensy.isDryRun() },
     fields: PARAM_FIELDS,
     stats: stats.map((s) => ({ status: s.status, trigger: s.trigger_type, count: Number(s.n) })),

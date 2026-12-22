@@ -24,9 +24,14 @@ export const WA_STATUS = {
   CANCELLED: { label: 'Cancelled', variant: 'secondary', icon: Ban },
 };
 
+const AI_CALL_TEXT = {
+  AI_CALL_NOT_REACHED: 'not reached', AI_CALL_INTERESTED: 'interested', AI_CALL_CALLBACK: 'call back', AI_CALL_NOT_INTERESTED: 'not interested',
+};
+
 function triggerText(m) {
   if (m.trigger_type === 'MANUAL') return `Sent by ${m.created_by_name || 'a user'}`;
   if (m.trigger_type === 'STATUS') return `Automatic · moved to ${titleCase(m.trigger_status)}`;
+  if (m.trigger_type === 'AI_CALL') return `Automatic · after AI call (${AI_CALL_TEXT[m.trigger_status] || 'result'})`;
   return 'Automatic · new lead';
 }
 
