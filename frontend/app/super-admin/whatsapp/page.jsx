@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/controls';
 import { ErrorState, PageHeader, Skeleton, StatCard, EmptyState } from '@/components/ui/feedback';
 import { WA_STATUS } from '@/components/leads/WhatsAppMessages';
+import { withRecommended } from './recommended';
 
 const newKey = () => `t_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 const toForm = (cfg) => ({
@@ -41,7 +42,7 @@ export default function WhatsAppSettingsPage() {
         campaigns: f.campaigns.map(({ paramsText, ...c }) => ({
           key: c.key, label: c.label.trim(), campaignName: c.campaignName.trim(),
           params: paramsText.split('\n').map((p) => p.trim()).filter(Boolean),
-          mediaUrl: (c.mediaUrl || '').trim(), mediaFilename: (c.mediaFilename || '').trim(),
+          mediaUrl: (c.mediaUrl || '').trim(), mediaFilename: (c.mediaFilename || '').trim(), mediaFallbackUrl: (c.mediaFallbackUrl || '').trim(),
         })),
         rules: f.rules.map((r) => ({ ...r, delayMinutes: Number(r.delayMinutes) || 0 })),
       },
@@ -89,13 +90,19 @@ export default function WhatsAppSettingsPage() {
   const setTop = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const setCampaign = (i, k) => (v) => setF((x) => ({ ...x, campaigns: x.campaigns.map((c, j) => (j === i ? { ...c, [k]: v } : c)) }));
   const setRule = (i, k) => (v) => setF((x) => ({ ...x, rules: x.rules.map((r, j) => (j === i ? { ...r, [k]: v } : r)) }));
-  const addCampaign = () => setF((x) => ({ ...x, campaigns: [...x.campaigns, { key: newKey(), label: '', campaignName: '', paramsText: '{first_name}', mediaUrl: '', mediaFilename: '' }] }));
+  const addCampaign = () => setF((x) => ({ ...x, campaigns: [...x.campaigns, { key: newKey(), label: '', campaignName: '', paramsText: '{first_name}', mediaUrl: '', mediaFilename: '', mediaFallbackUrl: '' }] }));
   const removeCampaign = (i) => setF((x) => {
     const key = x.campaigns[i].key;
     return { ...x, campaigns: x.campaigns.filter((_, j) => j !== i), rules: x.rules.filter((r) => r.campaignKey !== key) };
   });
   const addRule = () => setF((x) => ({ ...x, rules: [...x.rules, { trigger: 'NEW_LEAD', website: '*', campaignKey: x.campaigns[0]?.key || '', delayMinutes: 0 }] }));
   const removeRule = (i) => setF((x) => ({ ...x, rules: x.rules.filter((_, j) => j !== i) }));
+  const addRecommended = () => {
+    const r = withRecommended(f, { statusCodes: data.statuses.map((s) => s.code), aiCallCodes: (data.aiCallTriggers || []).map((t) => t.code), websiteCodes: data.websites.map((w) => w.code) });
+    setF(r.form);
+    if (!r.addedTemplates && !r.addedRules) toast.info('The recommended templates and rules are already here.');
+    else toast.success(`Added ${r.addedTemplates} template${r.addedTemplates === 1 ? '' : 's'} and ${r.addedRules} rule${r.addedRules === 1 ? '' : 's'} . Review them, then Save settings.`);
+  };
   const savedKeys = new Set(data.config.campaigns.map((c) => c.key));
 
   return (
@@ -159,9 +166,16 @@ export default function WhatsAppSettingsPage() {
                     <Textarea disabled={!canEdit} rows={3} value={c.paramsText} onChange={(e) => setCampaign(i, 'paramsText')(e.target.value)} className="font-mono text-[12.5px]" />
                   </Field>
                   <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
-                    <Field label="Media URL (optional)" hint="Only for templates with an image, video or PDF header"><Input disabled={!canEdit} value={c.mediaUrl} onChange={(e) => setCampaign(i, 'mediaUrl')(e.target.value)} placeholder="https://…" /></Field>
+                    <Field label="Media URL (optional)" hint="Only for templates with an image, video or PDF header. Use {project_image} to send the image of the project the lead asked about (read from its page).">
+                      <Input disabled={!canEdit} value={c.mediaUrl} onChange={(e) => setCampaign(i, 'mediaUrl')(e.target.value)} placeholder="https://… or {project_image}" />
+                    </Field>
                     <Field label="Media file name"><Input disabled={!canEdit || !c.mediaUrl} value={c.mediaFilename} onChange={(e) => setCampaign(i, 'mediaFilename')(e.target.value)} placeholder="brochure.pdf" /></Field>
                   </div>
+                  {c.mediaUrl === '{project_image}' && (
+                    <Field label="Fallback image URL" hint="Sent when a lead's page has no project image (e.g. a general enquiry). Without it, such leads don't get this template.">
+                      <Input disabled={!canEdit} value={c.mediaFallbackUrl || ''} onChange={(e) => setCampaign(i, 'mediaFallbackUrl')(e.target.value)} placeholder="https://… (e.g. your logo or a banner)" />
+                    </Field>
+                  )}
                   {canEdit && (
                     <div className="flex justify-end">
                       <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700" onClick={() => removeCampaign(i)}><Trash2 />Remove template</Button>
@@ -169,7 +183,14 @@ export default function WhatsAppSettingsPage() {
                   )}
                 </div>
               ))}
-              {canEdit && <Button variant="outline" size="sm" onClick={addCampaign}><Plus />Add template</Button>}
+              {canEdit && (
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" onClick={addCampaign}><Plus />Add template</Button>
+                  <Button variant="outline" size="sm" onClick={addRecommended} title="Templates and rules for every website: MPF welcome with the project image, page links for the others. The AiSensy templates must be approved with the same names (see docs/whatsapp.md).">
+                    <Zap />Add recommended set (all websites)
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -184,6 +205,7 @@ export default function WhatsAppSettingsPage() {
                     <Select disabled={!canEdit} value={r.trigger} onChange={(e) => setRule(i, 'trigger')(e.target.value)}>
                       <option value="NEW_LEAD">A new lead arrives</option>
                       {data.statuses.map((s) => <option key={s.code} value={s.code}>Lead moves to {s.name}</option>)}
+                      {(data.aiCallTriggers || []).map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
                     </Select>
                   </Field>
                   <Field label="Website">

@@ -124,3 +124,62 @@ test('AiSensy client: errors become AiSensyError without leaking the key', async
   const down = async () => { throw new TypeError('fetch failed'); };
   await assert.rejects(sendTemplate({ campaignName: 'x', destination: '+91', userName: 'A', templateParams: [] }, { fetchImpl: down }), (err) => err.retry === true);
 });
+
+test('AI call trigger: only the final unanswered attempt fires NOT_REACHED', async () => {
+  const { aiCallTrigger, isAiCallTrigger } = await import('../src/integrations/whatsapp/whatsapp.logic.js');
+  assert.equal(aiCallTrigger({ status: 'NO_ANSWER', finalAttempt: true }), 'AI_CALL_NOT_REACHED');
+  assert.equal(aiCallTrigger({ status: 'BUSY', finalAttempt: true }), 'AI_CALL_NOT_REACHED');
+  assert.equal(aiCallTrigger({ status: 'NO_ANSWER', finalAttempt: false }), null);
+  assert.equal(aiCallTrigger({ status: 'FAILED', finalAttempt: true }), null);
+  assert.equal(aiCallTrigger({ status: 'COMPLETED', outcome: 'INTERESTED' }), 'AI_CALL_INTERESTED');
+  assert.equal(aiCallTrigger({ status: 'COMPLETED', outcome: 'CALLBACK' }), 'AI_CALL_CALLBACK');
+  assert.equal(aiCallTrigger({ status: 'COMPLETED', outcome: 'NOT_INTERESTED' }), 'AI_CALL_NOT_INTERESTED');
+  assert.equal(aiCallTrigger({ status: 'COMPLETED', outcome: 'DO_NOT_CALL' }), null);
+  assert.equal(aiCallTrigger({ status: 'COMPLETED', outcome: 'WRONG_NUMBER' }), null);
+  assert.equal(isAiCallTrigger('AI_CALL_NOT_REACHED'), true);
+  assert.equal(isAiCallTrigger('NEW_LEAD'), false);
+});
+
+test('AI call trigger: rules with an AI call trigger are kept and matched', () => {
+  const c = resolveConfig({ campaigns: [welcome], rules: [{ trigger: 'AI_CALL_NOT_REACHED', website: '*', campaignKey: 'welcome', delayMinutes: 5 }] });
+  assert.equal(c.rules.length, 1);
+  assert.equal(rulesFor(c, 'AI_CALL_NOT_REACHED', 'MPF').length, 1);
+  assert.equal(rulesFor(c, 'NEW_LEAD', 'MPF').length, 0);
+});
+
+test('page link: MPF project page, else form page, else website home; tracking removed', async () => {
+  const { pageLink, publicUrl } = await import('../src/integrations/whatsapp/whatsapp.logic.js');
+  assert.equal(pageLink({ extra: { projectLink: 'https://mypropertyfact.in/k-k-avenue?utm_source=x' }, website_domain: 'mypropertyfact.in' }), 'https://mypropertyfact.in/k-k-avenue');
+  assert.equal(pageLink({ extra: JSON.stringify({}), landing_page: 'ritzmediaworld.com/seo?gclid=1', website_domain: 'ritzmediaworld.com' }), 'https://ritzmediaworld.com/seo');
+  assert.equal(pageLink({ extra: null, landing_page: null, website_domain: 'contenaissance.com' }), 'https://contenaissance.com');
+  assert.equal(publicUrl('javascript:alert(1)'), '');
+  assert.equal(publicUrl('localhost'), '');
+});
+
+test('project image: og:image read only from the lead website', async () => {
+  const { ogImageFrom, sameSite } = await import('../src/integrations/whatsapp/whatsapp.logic.js');
+  assert.equal(ogImageFrom('<head><meta property="og:image" content="https://apis.mypropertyfact.in/a.jpg"/></head>'), 'https://apis.mypropertyfact.in/a.jpg');
+  assert.equal(ogImageFrom('<meta content="https://x.com/b.jpg" name="twitter:image">'), 'https://x.com/b.jpg');
+  assert.equal(ogImageFrom('<meta property="og:image" content="http://insecure/c.jpg">'), '');
+  assert.equal(sameSite('https://www.mypropertyfact.in/x', 'mypropertyfact.in'), true);
+  assert.equal(sameSite('https://evil.com/mypropertyfact.in', 'mypropertyfact.in'), false);
+  assert.equal(sameSite('http://169.254.169.254/latest', 'mypropertyfact.in'), false);
+  const { projectImageFor } = await import('../src/integrations/whatsapp/projectImage.js');
+  let calls = 0;
+  const fake = async (url) => { calls += 1; return new Response('<meta property="og:image" content="https://cdn.mypropertyfact.in/p.jpg">', { headers: { 'content-type': 'text/html' } }); };
+  assert.equal(await projectImageFor('https://evil.com/x', 'mypropertyfact.in', { fetchImpl: fake }), '');
+  assert.equal(calls, 0);
+  assert.equal(await projectImageFor('https://mypropertyfact.in/test-proj', 'mypropertyfact.in', { fetchImpl: fake }), 'https://cdn.mypropertyfact.in/p.jpg');
+});
+
+test('config: {project_image} media keeps a fallback; a plain URL drops it', () => {
+  const c = resolveConfig({ campaigns: [
+    { key: 'img', label: 'Img', campaignName: 'mpf_welcome_image', params: [], mediaUrl: '{project_image}', mediaFallbackUrl: 'https://x.in/logo.jpg' },
+    { key: 'pdf', label: 'Pdf', campaignName: 'pdf_t', params: [], mediaUrl: 'https://x.in/b.pdf', mediaFallbackUrl: 'https://x.in/logo.jpg' },
+    { key: 'bad', label: 'Bad', campaignName: 'bad_t', params: [], mediaUrl: '{other}' },
+  ] });
+  assert.equal(c.campaigns[0].mediaUrl, '{project_image}');
+  assert.equal(c.campaigns[0].mediaFallbackUrl, 'https://x.in/logo.jpg');
+  assert.equal(c.campaigns[1].mediaFallbackUrl, '');
+  assert.equal(c.campaigns[2].mediaUrl, '');
+});

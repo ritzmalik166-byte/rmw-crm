@@ -332,6 +332,19 @@ export async function handleResult(providerId, r) {
   return true;
 }
 
+/** Queue the WhatsApp rules for this call result (Super Admin → WhatsApp). Imported lazily; never throws. */
+async function whatsappAfterCall(leadId, { status, outcome, finalAttempt }) {
+  try {
+    const { aiCallTrigger } = await import('../whatsapp/whatsapp.logic.js');
+    const trigger = aiCallTrigger({ status, outcome, finalAttempt });
+    if (!trigger) return;
+    const { queueForAiCall } = await import('../whatsapp/whatsapp.service.js');
+    await queueForAiCall(leadId, trigger);
+  } catch (err) {
+    logger.error({ leadId, err: err.message }, 'WhatsApp after AI call failed');
+  }
+}
+
 async function afterCall(call, { status, outcome, answers, summary, endedBy }) {
   const cfg = await getConfig();
   const lead = await loadLead(call.lead_id);
@@ -357,6 +370,7 @@ async function afterCall(call, { status, outcome, answers, summary, endedBy }) {
       type: 'AI_CALL_RESULT', title: `AI call: ${OUTCOME_LABEL[outcome] || 'Completed'} · ${name}`,
       body: summary ? String(summary).slice(0, 400) : 'Open the lead to listen to the call.', link, data: { leadId: lead.id, callId: call.id, outcome },
     });
+    await whatsappAfterCall(lead.id, { status, outcome });
     return;
   }
 
@@ -373,6 +387,7 @@ async function afterCall(call, { status, outcome, answers, summary, endedBy }) {
     return;
   }
   await query("INSERT INTO lead_activities (lead_id, type, meta) VALUES (?, 'AI_CALL_UNANSWERED', ?)", [lead.id, JSON.stringify({ callId: call.id, attempt: call.attempt, status, final: true })]);
+  if (unreached) await whatsappAfterCall(lead.id, { status, finalAttempt: true });
   if (unreached) {
     await notificationService.notifyMany(recipients, {
       type: 'AI_CALL_RESULT', title: `AI agent couldn't reach ${name}`,

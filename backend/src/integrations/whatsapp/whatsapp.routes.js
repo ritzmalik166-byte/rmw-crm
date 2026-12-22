@@ -33,7 +33,8 @@ const configSchema = z.object({
     label: z.string().trim().min(1, 'Give each template a name').max(100),
     campaignName: z.string().trim().min(1, 'Enter the AiSensy campaign name').max(190).refine((v) => !v.includes('/'), 'AiSensy campaign names cannot contain "/"'),
     params: z.array(z.string().max(300)).max(20),
-    mediaUrl: z.string().trim().max(1000).refine((v) => !v || /^https:\/\//i.test(v), 'Media URL must start with https://').optional(),
+    mediaUrl: z.string().trim().max(1000).refine((v) => !v || v === '{project_image}' || /^https:\/\//i.test(v), 'Media URL must start with https:// (or be {project_image})').optional(),
+    mediaFallbackUrl: z.string().trim().max(1000).refine((v) => !v || /^https:\/\//i.test(v), 'Fallback image URL must start with https://').optional(),
     mediaFilename: z.string().trim().max(190).optional(),
   })).max(50),
   rules: z.array(z.object({
