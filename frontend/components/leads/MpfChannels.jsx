@@ -154,7 +154,7 @@ function MetaPageIdentity({ page }) {
       <div className="min-w-0">
         <p className="truncate text-[14px] font-semibold leading-tight text-slate-900" title={page ? page.name : 'All Pages'}>{page ? page.name : 'All Pages'}</p>
         <p className="mt-0.5 text-[11.5px] text-slate-500">
-          {page ? <><b className="font-semibold tabular-nums text-slate-700">{page.total}</b> leads · <span className={page.today > 0 ? 'font-medium text-emerald-600' : ''}>{page.today} today</span></> : 'Every Meta lead'}
+          {page ? <><b className="font-semibold tabular-nums text-slate-700">{page.total}</b> across all forms · <span className={page.today > 0 ? 'font-medium text-emerald-600' : ''}>{page.today} today</span></> : 'Every Meta lead'}
         </p>
       </div>
     </div>

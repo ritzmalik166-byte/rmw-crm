@@ -55,6 +55,7 @@ export const leads = {
     from: optStr(40).refine((v) => !v || !Number.isNaN(Date.parse(v)), 'Invalid date'),
     to: optStr(40).refine((v) => !v || !Number.isNaN(Date.parse(v)), 'Invalid date'),
     duplicates: bool.optional(),
+    summary: bool.optional(),
     junk: z.enum(['hide', 'only', 'all']).optional(),
     pipeline: z.enum(['mpf', 'ct', 'ctmpl', 'rmw', 'career', 'general']).optional(),
     formType: optStr(80),

@@ -201,7 +201,7 @@ export function LeadsWorkspace({ pipelineKey = 'all', channel = null, title = nu
   }[filters.view] || {};
   const { view, ...apiFilters } = filters;
   // The `channel` prop always wins over the URL, so embedded channel views (MPF website, Meta) never mix channels.
-  const query = { ...apiFilters, ...viewFilters, ...(channel ? { channel } : {}), pipeline: p.apiPipeline || pipelineKey, page: filters.page || 1, limit: 50 };
+  const query = { ...apiFilters, summary: channel === 'meta' && filters.junk !== 'only' ? true : undefined, ...viewFilters, ...(channel ? { channel } : {}), pipeline: p.apiPipeline || pipelineKey, page: filters.page || 1, limit: 50 };
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['leads', query], queryFn: () => api(`/crm/leads${toQuery(query)}`), placeholderData: keepPreviousData,
@@ -213,7 +213,7 @@ export function LeadsWorkspace({ pipelineKey = 'all', channel = null, title = nu
   const has = (f) => p.filters.includes(f);
   const activeFilters = ['websiteId', 'statusId', 'source', 'sourceType', 'campaign', 'interest', 'formType', 'assignedUserId', 'from', 'to', 'junk'].filter((k) => filters[k]).length;
   const formTypes = (pipe?.formTypes || []).filter((f) => !p.website || f.website === p.website).filter((f) => pipelineKey !== 'rmw' || f.form_type?.toLowerCase() !== 'career');
-  const stats = pipelineKey === 'all' ? null : pipe?.counts?.[pipelineKey];
+  const stats = pipelineKey === 'all' ? null : query.summary ? data?.summary : pipe?.counts?.[pipelineKey];
 
   const exportCsv = async () => {
     try {

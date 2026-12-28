@@ -54,6 +54,9 @@ export function resumeUrl(p) {
 const withResume = (r) => (r ? { ...r, resume_url: resumeUrl(r.resume) } : r);
 
 const RECEIVED = 'COALESCE(l.external_created_at, l.created_at)';
+const SUMMARY_SELECT = `COUNT(*) total, SUM(s.code = 'NEW') new_leads, SUM(l.assigned_user_id IS NULL) unassigned, SUM(s.is_conversion) converted,
+  SUM(${RECEIVED} >= ?) today,
+  SUM(EXISTS (SELECT 1 FROM lead_followups f WHERE f.lead_id = l.id AND (f.status = 'OVERDUE' OR (f.status = 'UPCOMING' AND f.due_at < NOW(3))))) overdue`;
 const SORTS = { created_at: RECEIVED, received_at: RECEIVED, updated_at: 'l.updated_at', name: 'l.name', status: 's.sort_order', website: 'w.code' };
 
 const LIST_SELECT = `l.id, l.external_lead_id, l.name, l.phone, l.email, l.location, l.interest, l.form_type, l.form_name, l.created_at, l.updated_at,
@@ -156,9 +159,14 @@ export const leadService = {
     const { where, params } = buildFilters(req, f);
     const sort = SORTS[f.sort] || SORTS.created_at;
     const dir = f.dir === 'asc' ? 'ASC' : 'DESC';
-    const [{ total }] = await query(`SELECT COUNT(*) total ${LIST_FROM} WHERE ${where}`, params);
+    // Count the entire filtered result before pagination, including the Meta summary when requested.
+    const [counts] = await query(
+      `SELECT ${f.summary ? SUMMARY_SELECT : 'COUNT(*) total'} ${LIST_FROM} WHERE ${where}`,
+      f.summary ? [startOfTodayIst(), ...params] : params,
+    );
+    const summary = f.summary ? Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, Number(v || 0)])) : undefined;
     const rows = await query(`SELECT ${LIST_SELECT} ${LIST_FROM} WHERE ${where} ORDER BY ${sort} ${dir}, l.id DESC LIMIT ? OFFSET ?`, [...params, limit, offset]);
-    return { total, rows: rows.map(withResume) };
+    return { total: counts.total, summary, rows: rows.map(withResume) };
   },
 
   /**
@@ -496,9 +504,7 @@ export const leadService = {
     for (const [key, p] of Object.entries(PIPELINES)) {
       const junkCol = key === 'career' ? "NULLIF(l.junk_reason, 'career')" : 'l.junk_reason';
       const [row] = await query(
-        `SELECT COUNT(*) total, SUM(s.code = 'NEW') new_leads, SUM(l.assigned_user_id IS NULL) unassigned, SUM(s.is_conversion) converted,
-           SUM(${RECEIVED} >= ?) today,
-           SUM(EXISTS (SELECT 1 FROM lead_followups f WHERE f.lead_id = l.id AND (f.status = 'OVERDUE' OR (f.status = 'UPCOMING' AND f.due_at < NOW(3))))) overdue
+        `SELECT ${SUMMARY_SELECT}
          FROM leads l JOIN lead_statuses s ON s.id = l.status_id
          WHERE ${vis.sql} AND l.merged_into_lead_id IS NULL AND ${junkCol} IS NULL AND ${p.sql}${ch.sql}${r ? ` AND ${RECEIVED} BETWEEN ? AND ?` : ''}`,
         [startOfTodayIst(), ...vis.params, ...p.params, ...ch.params, ...(r ? [r.from, r.to] : [])],

@@ -31,8 +31,8 @@ export const crmController = {
   async listLeads(req, res) {
     const q = req.validQuery;
     assertChannel(req, q.channel);
-    const { total, rows } = await leadService.list(req, q, paged(q));
-    ok(res, { rows, meta: pageMeta(q.page, q.limit, total) });
+    const { total, rows, summary } = await leadService.list(req, q, paged(q));
+    ok(res, { rows, summary, meta: pageMeta(q.page, q.limit, total) });
   },
   async exportLeads(req, res) {
     assertChannel(req, req.validQuery.channel);

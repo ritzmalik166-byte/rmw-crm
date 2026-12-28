@@ -322,3 +322,29 @@ describe('conversions, funnel, status', () => {
     assert.deepEqual(scrubMeta({ pageId: '1', access_token: 'x', nested: { appSecret: 'y', ok: 1 } }), { pageId: '1', nested: { ok: 1 } });
   });
 });
+
+test('Meta summary and paginated leads share page, form, ad and date filters', async (t) => {
+  const { pool } = await import('../src/config/db.js');
+  const { leads } = await import('../src/validators/schemas.js');
+  const { leadService } = await import('../src/services/leadService.js');
+  const req = { auth: { ctx: { websiteIds: [1], permissions: new Set(['lead.view_all']) } } };
+  const filters = leads.listQuery.parse({
+    channel: 'meta', pipeline: 'mpf', summary: 'true', pageId: '123', formId: '456',
+    adSet: 'Test set', from: '2026-12-28', to: '2026-12-28',
+  });
+  const db = t.mock.method(pool, 'query', async (sql) => sql.startsWith('SELECT COUNT')
+    ? [[{ total: 2, new_leads: '2', today: '2', converted: null, overdue: '0', unassigned: '2' }]]
+    : [[{ id: 1 }]]);
+  const result = await leadService.list(req, filters, { limit: 1, offset: 1 });
+  const [[countSql, countArgs], [listSql, listArgs]] = db.mock.calls.map(c => c.arguments);
+  const from = 'FROM leads l JOIN websites';
+  const scope = countSql.slice(countSql.indexOf(from));
+  assert.equal(scope, listSql.slice(listSql.indexOf(from), listSql.lastIndexOf(' ORDER BY')));
+  assert.match(scope, /l.form_id = \?.*l.page_id = \?.*l.ad_set_name = \?.*>= \?.*<= \?/);
+  assert.deepEqual(countArgs.slice(1), listArgs.slice(0, -2));
+  assert.match(countSql, /SUM\(COALESCE\(l.external_created_at, l.created_at\) >= \?\) today/);
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.summary.total, result.total);
+  assert.equal(result.summary.today, 2);
+  assert.equal(result.summary.converted, 0);
+});
