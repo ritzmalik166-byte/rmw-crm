@@ -110,9 +110,9 @@ function UserDialog({ userId, onClose, onSaved, superAdmin }) {
   const editing = Boolean(userId);
   const { data: existing } = useQuery({ queryKey: ['admin', 'user', userId], queryFn: () => api(`/admin/users/${userId}`), enabled: editing });
   const [showPw, setShowPw] = useState(false);
-  const [f, setF] = useState({ fullName: '', email: '', mobile: '', avatar: null, password: '', roleId: '', departmentId: '', teamIds: [], websiteIds: [], extraPermissions: [] });
+  const [f, setF] = useState({ fullName: '', email: '', mobile: '', avatar: null, password: '', roleId: '', departmentId: '', teamIds: [], websiteIds: [], extraPermissions: [], deniedPermissions: [] });
   useEffect(() => {
-    if (existing) setF({ fullName: existing.full_name, email: existing.email, mobile: existing.mobile, avatar: existing.avatar || null, password: '', roleId: String(existing.roleIds[0] || ''), departmentId: existing.department_id ? String(existing.department_id) : '', teamIds: existing.teamIds, websiteIds: existing.websiteIds, extraPermissions: existing.extraPermissions || [] });
+    if (existing) setF({ fullName: existing.full_name, email: existing.email, mobile: existing.mobile, avatar: existing.avatar || null, password: '', roleId: String(existing.roleIds[0] || ''), departmentId: existing.department_id ? String(existing.department_id) : '', teamIds: existing.teamIds, websiteIds: existing.websiteIds, extraPermissions: existing.extraPermissions || [], deniedPermissions: existing.deniedPermissions || [] });
   }, [existing]);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   const myLevel = Math.max(...org.roles.filter((r) => me?.roles?.includes(r.code)).map((r) => r.level), 0);
@@ -121,7 +121,7 @@ function UserDialog({ userId, onClose, onSaved, superAdmin }) {
 
   const m = useMutation({
     mutationFn: () => {
-      const body = { fullName: f.fullName, ...(editing ? {} : { email: f.email, mobile: f.mobile }), ...(editing && f.avatar !== (existing?.avatar || null) ? { avatar: f.avatar } : {}), roleId: Number(f.roleId), departmentId: f.departmentId ? Number(f.departmentId) : null, teamIds: f.teamIds, websiteIds: f.websiteIds, ...(editing ? { extraPermissions: f.extraPermissions } : {}) };
+      const body = { fullName: f.fullName, ...(editing ? {} : { email: f.email, mobile: f.mobile }), ...(editing && f.avatar !== (existing?.avatar || null) ? { avatar: f.avatar } : {}), roleId: Number(f.roleId), departmentId: f.departmentId ? Number(f.departmentId) : null, teamIds: f.teamIds, websiteIds: f.websiteIds, ...(editing ? { extraPermissions: f.extraPermissions, deniedPermissions: f.deniedPermissions } : {}) };
       if (editing && superAdmin && f.password) body.newPassword = f.password;
       return editing ? api(`/admin/users/${userId}`, { method: 'PATCH', body }) : api('/admin/users', { method: 'POST', body: { ...body, password: f.password } });
     },
@@ -172,20 +172,31 @@ function UserDialog({ userId, onClose, onSaved, superAdmin }) {
           </Field>
           <Field label="Website access" className="sm:col-span-2"><MultiCheck options={org.websites} value={f.websiteIds} onChange={(v) => setF((s) => ({ ...s, websiteIds: v }))} render={(w) => <><WebsiteBadge code={w.code} /> {w.name}</>} /></Field>
           {editing && (
-            <Field label="Lead access" className="sm:col-span-2" hint="Extra lead channels for this user only, on top of their role. Given automatically when you assign them a client or Meta lead.">
+            <Field label="Lead access" className="sm:col-span-2" hint="For this user only. Untick to hide a channel even if their role includes it. Turned on again if you give access while assigning them a client or Meta lead.">
               <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                 {LEAD_ACCESS.map(([code, label, desc]) => {
                   const byRole = existing?.rolePermissions?.includes(code);
-                  const on = byRole || f.extraPermissions.includes(code);
+                  // Owner / Super Admin always see every channel.
+                  const locked = ['OWNER', 'SUPER_ADMIN'].includes(org.roles.find((r) => String(r.id) === String(f.roleId))?.code);
+                  const denied = !locked && f.deniedPermissions.includes(code);
+                  const on = locked || (!denied && (byRole || f.extraPermissions.includes(code)));
+                  const toggle = (checked) => setF((s) => {
+                    const without = (list) => list.filter((c) => c !== code);
+                    return {
+                      ...s,
+                      extraPermissions: checked && !byRole ? [...without(s.extraPermissions), code] : without(s.extraPermissions),
+                      deniedPermissions: !checked && byRole ? [...without(s.deniedPermissions), code] : without(s.deniedPermissions),
+                    };
+                  });
                   return (
-                    <label key={code} className={`flex min-h-12 items-center gap-3 px-3 py-2 ${byRole ? 'cursor-default' : 'cursor-pointer'}`}>
+                    <label key={code} className={`flex min-h-12 items-center gap-3 px-3 py-2 ${locked ? 'cursor-default' : 'cursor-pointer'}`}>
                       <span className="min-w-0 flex-1">
                         <span className="block text-[14px] font-medium text-slate-900">{label}</span>
-                        <span className="block text-[12px] text-slate-500">{byRole ? 'Included by their role' : desc}</span>
+                        <span className="block text-[12px] text-slate-500">{locked ? 'Always included for this role' : denied ? 'Turned off for this user' : byRole ? 'Included by their role. Untick to turn off for this user' : desc}</span>
                       </span>
                       <input
-                        type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))]" checked={on} disabled={byRole}
-                        onChange={(e) => setF((s) => ({ ...s, extraPermissions: e.target.checked ? [...new Set([...s.extraPermissions, code])] : s.extraPermissions.filter((c) => c !== code) }))}
+                        type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))]" checked={on} disabled={locked}
+                        onChange={(e) => toggle(e.target.checked)}
                       />
                     </label>
                   );
