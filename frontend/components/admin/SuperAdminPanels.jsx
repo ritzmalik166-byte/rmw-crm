@@ -2,14 +2,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Search, LogOut, Database, Server, MessageSquare, Mail, BellRing, CheckCircle2, XCircle } from 'lucide-react';
+import { Plus, Search, LogOut, Database, Server, MessageSquare, Mail, BellRing, ShieldCheck, KeyRound, CreditCard, Workflow, Users, UserPlus, MonitorSmartphone, AlertTriangle, Save, Megaphone, Eye } from 'lucide-react';
 import { api, apiMessage } from '@/lib/api';
+import { useAreaBusy } from '@/lib/useAreaBusy';
 import { useDebounced } from '@/lib/hooks';
 import { formatDateTime, timeAgo, toQuery, cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/controls';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,6 +18,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton, Skeleton, StatCard } from '@/components/ui/feedback';
 
 import { confirmAction } from '@/components/ui/confirm';
+import { ChartCard } from '@/components/dashboard/Analytics';
+import { IconTile, PersonCell } from './panels';
 const parsePerms = (p) => (typeof p === 'string' ? JSON.parse(p || '[]') : p || []);
 
 /* ---------------- Roles ---------------- */
@@ -51,11 +54,11 @@ export function RolesManager() {
             <TableBody>
               {roles?.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell><div className="font-medium">{r.name}</div><div className="text-xs text-muted-foreground">{r.description}</div></TableCell>
+                  <TableCell><div className="flex items-center gap-3"><IconTile icon={ShieldCheck} tone={r.is_system ? 'blue' : 'violet'} /><div className="min-w-0"><div className="font-medium text-slate-900">{r.name}</div><div className="text-xs text-muted-foreground">{r.description}</div></div></div></TableCell>
                   <TableCell className="font-mono text-xs">{r.code}{!!r.is_system && <Badge variant="outline" className="ml-2">system</Badge>}</TableCell>
                   <TableCell>{r.level}</TableCell>
                   <TableCell>{r.user_count}</TableCell>
-                  <TableCell className="text-sm">{parsePerms(r.permissions).length}</TableCell>
+                  <TableCell className="min-w-[150px]"><span className="text-sm tabular-nums"><span className="font-semibold text-slate-900">{parsePerms(r.permissions).length}</span>{perms?.length ? <span className="text-slate-500"> of {perms.length}</span> : null}</span>{perms?.length ? <span className="mt-1 block h-1.5 max-w-[160px] rounded-full bg-[#edf1f7]"><span className="block h-full rounded-full bg-[#257de0]" style={{ width: `${Math.min(100, (parsePerms(r.permissions).length / perms.length) * 100)}%` }} /></span> : null}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -202,7 +205,8 @@ export function SessionsTable() {
   const debounced = useDebounced(search);
   const [page, setPage] = useState(1);
   const q = { search: debounced, page, limit: 25 };
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['sa', 'sessions', q], queryFn: () => api(`/super-admin/sessions${toQuery(q)}`), placeholderData: keepPreviousData, refetchInterval: 60_000 });
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useQuery({ queryKey: ['sa', 'sessions', q], queryFn: () => api(`/super-admin/sessions${toQuery(q)}`), placeholderData: keepPreviousData, refetchInterval: 60_000 });
+  const busy = useAreaBusy(isPlaceholderData);
   const kill = useMutation({
     mutationFn: (id) => api(`/super-admin/sessions/${id}`, { method: 'DELETE' }),
     onSuccess: () => { toast.success('Session terminated'); qc.invalidateQueries({ queryKey: ['sa', 'sessions'] }); },
@@ -217,16 +221,13 @@ export function SessionsTable() {
     <>
       <PageHeader title="Sessions & security" description="Active sessions across all users. Terminating a session signs that device out immediately and is audit-logged." />
       <Card className="mb-4 p-3"><div className="relative w-full sm:max-w-sm"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input type="search" className="pl-8 lg:pl-8" placeholder="Search user, email or IP" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div></Card>
-      <Card className="overflow-hidden">
+      <Card className={`overflow-hidden ${busy}`}>
         {isLoading ? <TableSkeleton cols={6} /> : isError ? <ErrorState error={error} onRetry={refetch} /> : !data.rows.length ? <EmptyState title="No active sessions" /> : (
           <>
           <ul className="divide-y md:hidden">
             {data.rows.map((s) => (
               <li key={s.id} className="space-y-2 p-3">
-                <div>
-                  <div className="font-medium [overflow-wrap:anywhere]">{s.full_name}</div>
-                  <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{s.email}</div>
-                </div>
+                <PersonCell name={s.full_name} sub={s.email} src={s.avatar} />
                 <div className="text-sm">{s.device_name || '—'} <span className="text-xs text-muted-foreground">{s.browser} · {s.operating_system}</span></div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span className="font-mono [overflow-wrap:anywhere]">{s.ip_address || '—'}</span>
@@ -247,7 +248,7 @@ export function SessionsTable() {
             <TableBody>
               {data.rows.map((s) => (
                 <TableRow key={s.id}>
-                  <TableCell><div className="font-medium">{s.full_name}</div><div className="text-xs text-muted-foreground">{s.email}</div></TableCell>
+                  <TableCell><PersonCell name={s.full_name} sub={s.email} src={s.avatar} /></TableCell>
                   <TableCell className="text-sm"><div>{s.device_name || '—'}</div><div className="text-xs text-muted-foreground">{s.browser} · {s.operating_system}</div></TableCell>
                   <TableCell className="font-mono text-xs">{s.ip_address || '—'}</TableCell>
                   <TableCell className="whitespace-nowrap text-sm">{formatDateTime(s.created_at)}</TableCell>
@@ -271,13 +272,16 @@ export function SessionsTable() {
 }
 
 /* ---------------- System health ---------------- */
-function HealthRow({ icon: Icon, label, ok, detail }) {
+/** One service. `optional` services show amber, not red, while they are simply not set up. */
+function ServiceTile({ icon, label, ok, optional, detail, note }) {
+  const tone = ok ? 'green' : optional ? 'amber' : 'red';
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
-      <span className="flex items-center gap-2 text-sm"><Icon className="h-4 w-4 text-muted-foreground" />{label}</span>
-      <span className={cn('flex items-center gap-1.5 text-sm', ok ? 'text-emerald-700' : 'text-red-700')}>
-        {ok ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}{detail}
-      </span>
+    <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 p-3.5">
+      <IconTile icon={icon} tone={tone} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"><p className="font-medium text-slate-900">{label}</p><Badge variant={ok ? 'success' : optional ? 'warning' : 'danger'}>{detail}</Badge></div>
+        <p className="mt-0.5 text-[12.5px] leading-snug text-slate-500">{note}</p>
+      </div>
     </div>
   );
 }
@@ -286,24 +290,27 @@ export function SystemHealth() {
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['sa', 'health'], queryFn: () => api('/super-admin/system-health'), refetchInterval: 30_000 });
   if (isLoading) return <Skeleton className="h-64" />;
   if (isError) return <Card><ErrorState error={error} onRetry={refetch} /></Card>;
+  const { counts } = data;
+  const setUp = (v) => (v ? 'Configured' : 'Not configured');
   return (
     <>
       <PageHeader title="System health" description={`Uptime ${Math.round(data.uptimeSeconds / 3600)}h · Node ${data.node}`} />
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-        <StatCard label="Users" value={data.counts.users} /><StatCard label="Leads" value={Number(data.counts.leads).toLocaleString('en-IN')} />
-        <StatCard label="Active sessions" value={data.counts.active_sessions} /><StatCard label="Pending requests" value={data.counts.pending_requests} tone={data.counts.pending_requests ? 'warning' : undefined} />
-        <StatCard label="Failed integration events" value={data.counts.failed_events} tone={data.counts.failed_events ? 'danger' : undefined} />
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+          <StatCard label="Users" icon={Users} value={counts.users} /><StatCard label="Leads" icon={Workflow} value={Number(counts.leads).toLocaleString('en-IN')} />
+          <StatCard label="Active sessions" icon={MonitorSmartphone} value={counts.active_sessions} /><StatCard label="Pending requests" icon={UserPlus} value={counts.pending_requests} tone={counts.pending_requests ? 'warning' : undefined} />
+          <StatCard label="Failed integration events" icon={AlertTriangle} value={counts.failed_events} tone={counts.failed_events ? 'danger' : undefined} />
+        </div>
+        <ChartCard title="Services" note="Checked every 30 seconds" icon={Server}>
+          <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+            <ServiceTile icon={Database} label="MySQL (Aiven)" ok={data.db.ok} detail={data.db.ok ? `${data.db.latencyMs} ms` : 'Unreachable'} note="Main database. All leads and users are stored here." />
+            <ServiceTile icon={Server} label="Redis / BullMQ" ok={data.redis.ok} optional={!data.redis.configured} detail={data.redis.configured ? (data.redis.ok ? 'Connected' : 'Disconnected') : 'Not configured'} note={data.redis.configured ? 'Runs background jobs.' : 'Jobs run in-process.'} />
+            <ServiceTile icon={MessageSquare} label="SMS OTP provider" ok={data.otpProvider} optional detail={setUp(data.otpProvider)} note="Sends sign-in codes by SMS." />
+            <ServiceTile icon={Mail} label="SMTP email" ok={data.smtp} optional detail={setUp(data.smtp)} note="Sends password resets and notification emails." />
+            <ServiceTile icon={BellRing} label="Web push (VAPID)" ok={data.webPush} optional detail={setUp(data.webPush)} note="Sends browser notifications." />
+          </div>
+        </ChartCard>
       </div>
-      <Card className="max-w-2xl">
-        <CardHeader><CardTitle>Services</CardTitle></CardHeader>
-        <CardContent className="divide-y">
-          <HealthRow icon={Database} label="MySQL (Aiven)" ok={data.db.ok} detail={data.db.ok ? `${data.db.latencyMs} ms` : 'Unreachable'} />
-          <HealthRow icon={Server} label="Redis / BullMQ" ok={data.redis.ok} detail={data.redis.configured ? (data.redis.ok ? 'Connected' : 'Disconnected') : 'Not configured (jobs run in-process)'} />
-          <HealthRow icon={MessageSquare} label="SMS OTP provider" ok={data.otpProvider} detail={data.otpProvider ? 'Configured' : 'Not configured'} />
-          <HealthRow icon={Mail} label="SMTP email" ok={data.smtp} detail={data.smtp ? 'Configured' : 'Not configured'} />
-          <HealthRow icon={BellRing} label="Web push (VAPID)" ok={data.webPush} detail={data.webPush ? 'Configured' : 'Not configured'} />
-        </CardContent>
-      </Card>
     </>
   );
 }
@@ -324,6 +331,12 @@ const SETTING_META = {
   'leads.auto_assign': { label: 'Automatic lead assignment', type: 'select', options: [['NONE', 'Off: leads arrive unassigned'], ['ROUND_ROBIN_TEAM', 'Round robin within the website team']] },
 };
 
+const SETTING_GROUPS = [
+  { title: 'Sign-in and sessions', icon: KeyRound, keys: ['auth.session_idle_minutes', 'auth.session_absolute_days', 'auth.trusted_device_default_days', 'auth.trusted_device_days_options', 'auth.password_reset_ttl_minutes'] },
+  { title: 'Plan and pricing', icon: CreditCard, keys: ['billing.plan', 'auth.max_sessions_free', 'auth.max_sessions_pro', 'billing.pro_price_monthly', 'billing.pro_price_annual'] },
+  { title: 'Lead handling', icon: Workflow, wide: true, keys: ['leads.auto_assign', 'followups.reminder_minutes_before'] },
+];
+
 export function SettingsForm({ canEdit }) {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api('/admin/settings') });
@@ -338,22 +351,29 @@ export function SettingsForm({ canEdit }) {
   return (
     <>
       <PageHeader title="System settings" description={canEdit ? 'Security and lead-handling defaults. Changes are audit-logged.' : 'Only a Super Admin can change these settings.'} />
-      <Card className="max-w-2xl">
-        <CardContent className="space-y-4 pt-5">
-          {Object.entries(SETTING_META).map(([key, meta]) => (
-            <Field key={key} label={meta.label}>
-              {meta.type === 'select' ? (
-                <Select disabled={!canEdit} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}>{meta.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
-              ) : meta.type === 'list' ? (
-                <Input disabled={!canEdit} inputMode="numeric" value={(draft[key] || []).join(', ')} onChange={(e) => setDraft({ ...draft, [key]: e.target.value.split(',').map((x) => Number(x.trim())).filter(Boolean) })} />
-              ) : (
-                <Input disabled={!canEdit} type="number" inputMode="numeric" min={1} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: Number(e.target.value) })} />
-              )}
-            </Field>
-          ))}
-          {canEdit && <Button loading={m.isPending} onClick={() => m.mutate()}>Save settings</Button>}
-        </CardContent>
-      </Card>
+      <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        {SETTING_GROUPS.map((group) => (
+          <ChartCard key={group.title} title={group.title} icon={group.icon} className={group.wide ? 'lg:col-span-2' : undefined}>
+            <div className={group.wide ? 'grid gap-4 lg:grid-cols-2' : 'space-y-4'}>
+              {group.keys.map((key) => {
+                const meta = SETTING_META[key];
+                return (
+                  <Field key={key} label={meta.label}>
+                    {meta.type === 'select' ? (
+                      <Select disabled={!canEdit} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}>{meta.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
+                    ) : meta.type === 'list' ? (
+                      <Input disabled={!canEdit} inputMode="numeric" value={(draft[key] || []).join(', ')} onChange={(e) => setDraft({ ...draft, [key]: e.target.value.split(',').map((x) => Number(x.trim())).filter(Boolean) })} />
+                    ) : (
+                      <Input disabled={!canEdit} type="number" inputMode="numeric" min={1} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: Number(e.target.value) })} />
+                    )}
+                  </Field>
+                );
+              })}
+            </div>
+          </ChartCard>
+        ))}
+      </div>
+      {canEdit && <div className="panel mt-4 flex flex-wrap items-center justify-between gap-3 p-3 pl-4"><p className="text-[13px] text-slate-500">Changes apply to everyone as soon as you save.</p><Button loading={m.isPending} onClick={() => m.mutate()}><Save />Save settings</Button></div>}
     </>
   );
 }
@@ -370,15 +390,25 @@ export function BroadcastForm() {
   return (
     <>
       <PageHeader title="Notifications" description="Send a system notification. It arrives in-app, and by push or email per each user's preferences." />
-      <Card className="max-w-2xl">
-        <CardHeader><CardTitle>System notification</CardTitle><CardDescription>Use for maintenance windows, policy changes and similar announcements.</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
-          <Field label="Audience"><Select value={f.roleCode} onChange={(e) => setF({ ...f, roleCode: e.target.value })}><option value="">All active users</option>{roles?.map((r) => <option key={r.id} value={r.code}>{r.name}s only</option>)}</Select></Field>
-          <Field label="Title"><Input value={f.title} maxLength={200} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label="Message"><Textarea value={f.body} maxLength={1000} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
-          <Button disabled={!f.title.trim()} loading={m.isPending} onClick={() => confirmAction({ title: 'Send this notification now?', description: 'It is delivered immediately to every selected recipient.', confirmText: 'Send now', icon: 'send' }, () => m.mutate())}>Send notification</Button>
-        </CardContent>
-      </Card>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <ChartCard title="System notification" note="For maintenance windows, policy changes and similar announcements." icon={Megaphone}>
+          <div className="space-y-4">
+            <Field label="Audience"><Select value={f.roleCode} onChange={(e) => setF({ ...f, roleCode: e.target.value })}><option value="">All active users</option>{roles?.map((r) => <option key={r.id} value={r.code}>{r.name}s only</option>)}</Select></Field>
+            <Field label="Title"><Input value={f.title} maxLength={200} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+            <Field label="Message"><Textarea rows={5} value={f.body} maxLength={1000} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
+            <Button disabled={!f.title.trim()} loading={m.isPending} onClick={() => confirmAction({ title: 'Send this notification now?', description: 'It is delivered immediately to every selected recipient.', confirmText: 'Send now', icon: 'send' }, () => m.mutate())}>Send notification</Button>
+          </div>
+        </ChartCard>
+        <ChartCard title="Preview" note={`Goes to ${f.roleCode ? `${roles?.find((r) => r.code === f.roleCode)?.name || f.roleCode}s only` : 'all active users'}`} icon={Eye}>
+          <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 p-3.5">
+            <IconTile icon={BellRing} />
+            <div className="min-w-0 flex-1">
+              <p className={cn('font-medium [overflow-wrap:anywhere]', f.title ? 'text-slate-900' : 'text-slate-400')}>{f.title || 'Title appears here'}</p>
+              <p className={cn('mt-0.5 whitespace-pre-wrap text-[13px] [overflow-wrap:anywhere]', f.body ? 'text-slate-600' : 'text-slate-400')}>{f.body || 'Message appears here'}</p>
+            </div>
+          </div>
+        </ChartCard>
+      </div>
     </>
   );
 }

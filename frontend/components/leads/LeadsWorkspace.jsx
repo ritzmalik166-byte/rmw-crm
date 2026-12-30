@@ -1,5 +1,6 @@
 'use client';
-import { useUiVersion } from '@/lib/useUiVersion';
+import { useUiVersion, useUiLevel } from '@/lib/useUiVersion';
+import { LeadStats, LeadTable, LeadTabs, sumCounts } from '@/components/leads/LeadTable';
 import { LeadsWorkspace as LegacyLeadsWorkspace } from '@/components/legacy/LeadsWorkspace';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -8,6 +9,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { Download, Plus, Search, UserPlus, Tag, Copy, X, Phone, Mail, CalendarClock, Clock, SlidersHorizontal, RefreshCw, ArrowRightLeft, ChevronDown, Check, FileText, CircleDot, UserRound, ArrowDownUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, apiMessage } from '@/lib/api';
+import { useAreaBusy } from '@/lib/useAreaBusy';
 import { useAuth } from '@/providers/AuthProvider';
 import { useDebounced, useLookups } from '@/lib/hooks';
 import { PIPELINES, PipelineLogo, usePipelineOrder } from '@/lib/pipelines';
@@ -58,7 +60,7 @@ function StatusCell({ lead, editable }) {
 }
 
 const JUNK_LABELS = { career: 'Job application', job_seeker: 'Job seeker / vendor', spam: 'Spam', test: 'Test', internal: 'Internal', repeat: 'Repeat submit', bad_phone: 'Fake phone', bad_name: 'Bad name', empty: 'Empty' };
-const FILTER_KEYS = ['search', 'view', 'websiteId', 'statusId', 'source', 'sourceType', 'formId', 'pageId', 'clientName', 'channel', 'campaign', 'metaCampaign', 'adSet', 'ad', 'interest', 'formType', 'assignedUserId', 'from', 'to', 'duplicates', 'junk', 'sort', 'dir', 'page'];
+const FILTER_KEYS = ['search', 'view', 'websiteId', 'statusId', 'source', 'sourceType', 'formId', 'pageId', 'pages', 'clientName', 'channel', 'campaign', 'metaCampaign', 'adSet', 'ad', 'interest', 'formType', 'assignedUserId', 'from', 'to', 'duplicates', 'junk', 'sort', 'dir', 'page'];
 const VIEWS = [
   { key: '', label: 'All' },
   { key: 'mine', label: 'My leads' },
@@ -324,9 +326,11 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
  * `channel` ('meta' | 'website') embeds the workspace inside the MPF channel view: no pipeline tabs, channel title,
  * and the summary strip counts only that channel.
  */
-function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, description = null, icon = null }) {
+function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, description = null, icon = null, filterBar = null }) {
   const p = PIPELINES[pipelineKey];
   const embedded = Boolean(channel);
+  const v3 = useUiLevel() >= 3;
+  const order = usePipelineOrder();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -364,16 +368,17 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
     mine: { assignedUserId: 'me' }, unassigned: { assignedUserId: 'unassigned' }, duplicates: { duplicates: 'true' },
     new: { statusId: lk?.statuses?.find((s) => s.code === 'NEW')?.id || '' },
   }[filters.view] || {};
-  const { view, ...apiFilters } = filters;
+  const { view, pages, ...apiFilters } = filters; // `pages` only says which Meta view is open
   // The `channel` prop always wins over the URL, so embedded channel views (MPF website, Meta) never mix channels.
-  const query = { ...apiFilters, summary: channel === 'meta' && filters.junk !== 'only' ? true : undefined, from: dateFrom, to: dateTo, ...viewFilters, ...(channel ? { channel } : {}), pipeline: p.apiPipeline || pipelineKey, page: filters.page || 1, limit: 50 };
+  const query = { ...apiFilters, summary: (channel === 'meta' || (v3 && channel === 'client')) && filters.junk !== 'only' ? true : undefined, from: dateFrom, to: dateTo, ...viewFilters, ...(channel ? { channel } : {}), pipeline: p.apiPipeline || pipelineKey, page: filters.page || 1, limit: 50 };
 
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching, isPlaceholderData } = useQuery({
     queryKey: ['leads', query], queryFn: () => api(`/crm/leads${toQuery(query)}`), placeholderData: keepPreviousData,
     // Keep the list live: new leads appear without a manual reload.
     refetchInterval: 30_000, refetchOnWindowFocus: true,
   });
 
+  const busy = useAreaBusy(isPlaceholderData);
   const rows = data?.rows || [];
   const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
   const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -381,9 +386,14 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
   const activeFilters = ['websiteId', 'statusId', 'source', 'sourceType', 'campaign', 'interest', 'formType', 'assignedUserId', 'from', 'to', 'junk'].filter((k) => filters[k]).length;
   // Filters that live only in the "More filters" panel (status and owner have their own chips on wider screens).
   const panelFilters = ['websiteId', 'source', 'sourceType', 'campaign', 'interest', 'formType', 'from', 'to', 'junk'].filter((k) => filters[k]).length;
-  const clearFilters = () => { setSearch(''); router.replace(params.get('channel') ? `${pathname}?channel=${params.get('channel')}` : pathname); };
+  const clearFilters = () => {
+    setSearch('');
+    // Channel pages stay on the Page or client that is open.
+    if (v3 && embedded) { router.replace(`${pathname}${toQuery({ channel: filters.channel, pageId: filters.pageId, pages: filters.pages, clientName: filters.clientName })}`, { scroll: false }); return; }
+    router.replace(params.get('channel') ? `${pathname}?channel=${params.get('channel')}` : pathname);
+  };
   const formTypes = (pipe?.formTypes || []).filter((f) => !p.website || f.website === p.website).filter((f) => pipelineKey !== 'rmw' || f.form_type?.toLowerCase() !== 'career');
-  const stats = pipelineKey === 'all' ? null : query.summary ? data?.summary : pipe?.counts?.[pipelineKey];
+  const stats = pipelineKey === 'all' && !channel ? (v3 ? sumCounts(pipe?.counts, order) : null) : query.summary ? data?.summary : pipelineKey === 'all' ? null : pipe?.counts?.[pipelineKey];
 
   const exportCsv = async () => {
     try {
@@ -401,12 +411,15 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
   const colCount = 7 + (p.showWebsite ? 1 : 0) + (p.showSource ? 1 : 0);
 
   return (
-    <div className={embedded ? 'min-w-0' : 'min-w-0 -mx-4 -mt-4 sm:-mx-6 sm:-mt-5 lg:-mx-7 lg:-mt-2'}>
-      {!p.standalone && !embedded && <PipelineTabs active={pipelineKey} counts={pipe?.counts} />}
+    <div className={embedded ? 'crm-wide min-w-0' : 'crm-wide min-w-0 -mx-4 -mt-4 sm:-mx-6 sm:-mt-5 lg:-mx-7 lg:-mt-2'}>
+      {!p.standalone && !embedded && (v3
+        ? <LeadTabs active={pipelineKey} counts={pipe?.counts && { ...pipe.counts, all: sumCounts(pipe.counts, order) }} />
+        : <PipelineTabs active={pipelineKey} counts={pipe?.counts} />)}
 
       <div className={cn(!embedded && 'px-4 sm:px-6 lg:px-7', embedded ? 'pt-0' : p.standalone ? 'pt-4' : 'pt-3')}>
         {/* Title row */}
-        {(!embedded || canAdd) && <div className={cn('mb-2 flex items-center gap-2', embedded ? 'justify-end' : 'justify-between')}>
+        {v3 && !embedded && <h1 className="sr-only">{title || p.title}</h1>}
+        {!v3 && (!embedded || canAdd) && <div className={cn('mb-2 flex items-center gap-2', embedded ? 'justify-end' : 'justify-between')}>
           {!embedded && (
             <div>
               <h1 className="flex items-center gap-2 text-[17px] font-semibold text-slate-900">{icon || <PipelineLogo src={p.logo} className="h-6 w-6" />}{title || p.title}</h1>
@@ -419,13 +432,18 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
         </div>}
 
         {/* Date range: applies to the summary strip, the list and exports */}
+        <div className={v3 ? cn('mb-4 flex flex-wrap items-center gap-3', !filterBar && 'justify-between') : undefined}>
         {filters.junk !== 'only' && (
-          <DateRangeFilter className="mb-3" value={filters.from || filters.to ? { preset: 'custom', from: filters.from, to: filters.to } : range}
+          <DateRangeFilter className={v3 ? 'min-w-0' : 'mb-3'} value={filters.from || filters.to ? { preset: 'custom', from: filters.from, to: filters.to } : range}
             onChange={(r) => { setRange(r); if (filters.from || filters.to) setFilter({ from: '', to: '' }); }} />
         )}
+        {filterBar}
+        {v3 && canAdd && <Button className="ml-auto hidden lg:inline-flex" onClick={() => setDialog('create')}><Plus />Add lead</Button>}
+        </div>
 
         {/* Pipeline summary strip */}
-        {stats && filters.junk !== 'only' && (
+        {v3 && stats && filters.junk !== 'only' && <LeadStats stats={stats} />}
+        {!v3 && stats && filters.junk !== 'only' && (
           <div className="crm-sticky-summary mb-3 grid grid-cols-3 gap-px overflow-hidden rounded-xl border bg-slate-200/70 sm:grid-cols-6">
             {[['Total', stats.total], ['New', stats.new_leads], ['Today', stats.today], ['Unassigned', stats.unassigned, stats.unassigned > 0 && 'text-amber-700'], ['Overdue follow-ups', stats.overdue, stats.overdue > 0 && 'text-red-700'], ['Converted', stats.converted, 'text-emerald-700']].map(([label, val, tone]) => (
               <div key={label} className="bg-white px-3 py-2">
@@ -542,7 +560,7 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
           {isLoading ? <TableSkeleton cols={colCount} /> : isError ? <ErrorState error={error} onRetry={refetch} /> : rows.length === 0 ? (
             <EmptyState title="No leads match" description={activeFilters || filters.search || filters.view ? 'Try another view or remove some filters.' : 'Leads from this source will appear here automatically.'} />
           ) : (
-            <div className={isFetching ? 'opacity-70 transition-opacity' : ''}>
+            <div className={busy}>
               {(can('lead.edit') || can('lead.assign') || can('lead.reassign')) && (
                 <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-1 text-[12px] text-slate-500 xl:hidden">
                   {selecting
@@ -558,8 +576,12 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
                     canTransfer={l.assigned_user_id ? can('lead.reassign') : can('lead.assign')} onTransfer={setRowLead} />
                 ))}
               </ul>
-              <LeadGrid rows={rows} p={p} pipelineKey={pipelineKey} channel={channel} me={me} can={can} selected={selected} allSelected={allSelected}
-                onToggle={toggle} onToggleAll={(v) => setSelected(v ? rows.map((r) => r.id) : [])} onTransfer={setRowLead} rowOffset={((Number(filters.page) || 1) - 1) * 50} />
+              {v3 ? (
+                <LeadTable rows={rows} listKey={JSON.stringify(query)} p={p} pipelineKey={pipelineKey} channel={channel} me={me} can={can} selected={selected} allSelected={allSelected}
+                  onToggle={toggle} onToggleAll={(v) => setSelected(v ? rows.map((r) => r.id) : [])} onTransfer={setRowLead}
+                  renderStatus={(l) => <StatusCell lead={l} editable={can('lead.edit')} />} whatsappHref={whatsappHref} WhatsAppIcon={WhatsAppIcon} junkLabels={JUNK_LABELS} />
+              ) : <LeadGrid rows={rows} p={p} pipelineKey={pipelineKey} channel={channel} me={me} can={can} selected={selected} allSelected={allSelected}
+                onToggle={toggle} onToggleAll={(v) => setSelected(v ? rows.map((r) => r.id) : [])} onTransfer={setRowLead} rowOffset={((Number(filters.page) || 1) - 1) * 50} />}
             </div>
           )}
           <Pagination meta={data?.meta} onPage={(page) => setFilter({ page: String(page) })} />

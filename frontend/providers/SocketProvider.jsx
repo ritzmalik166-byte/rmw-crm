@@ -15,7 +15,7 @@ const HEARTBEAT_MS = 30_000;
 function desktopNotify(n, onClick) {
   try {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
-    const note = new Notification(n.title, { body: n.body || '', tag: `lead-${n.data?.leadId}`, icon: '/icon.svg' });
+    const note = new Notification(n.title, { body: n.body || '', tag: `lead-${n.data?.leadId}`, icon: '/icons/icon-192.png' });
     note.onclick = () => { window.focus(); onClick(); note.close(); };
   } catch { /* unsupported */ }
 }
@@ -42,7 +42,8 @@ export function SocketProvider({ children }) {
 
   useEffect(() => {
     if (!me?.user?.id) return undefined;
-    const url = process.env.NEXT_PUBLIC_SOCKET_URL || undefined;
+    // Next's dev server doesn't proxy /socket.io, so local copies talk to the backend directly. Production is same-origin.
+    const url = process.env.NEXT_PUBLIC_SOCKET_URL || (process.env.NODE_ENV === 'development' ? `http://${window.location.hostname}:4000` : undefined);
     const socket = io(url, { withCredentials: true, transports: ['websocket', 'polling'] });
 
     const invalidateLeads = (leadId) => {

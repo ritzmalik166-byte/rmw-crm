@@ -5,7 +5,7 @@ import { pushService } from '../notifications/pushService.js';
 import { ok, pageMeta } from '../utils/http.js';
 import { dashboardRange } from '../utils/dateRange.js';
 import { metaAnalytics } from '../integrations/meta/metaAnalytics.service.js';
-import { forbidden } from '../utils/errors.js';
+import { badRequest, forbidden } from '../utils/errors.js';
 
 const paged = (q) => ({ limit: q.limit, offset: (q.page - 1) * q.limit });
 
@@ -64,6 +64,16 @@ export const crmController = {
     assertChannel(req, channel);
     const days = Math.min(31, Math.max(2, Number.parseInt(req.query.days, 10) || 7));
     ok(res, { days: await leadService.dailyTrend(req, channel, days) });
+  },
+  /** Dashboard charts: ?from&to&websiteId&channel&ownerId (a user id or "unassigned"). */
+  async charts(req, res) {
+    const q = req.query;
+    const channel = ['meta', 'website', 'client'].includes(q.channel) ? q.channel : null;
+    assertChannel(req, channel);
+    const range = dashboardRange(q);
+    if (range.to - range.from > 400 * 86_400_000) throw badRequest('Pick a range of up to 400 days');
+    const id = (v) => (/^\d{1,10}$/.test(String(v || '')) ? Number(v) : null);
+    ok(res, await analyticsService.dashboardCharts(req, { range, channel, websiteId: id(q.websiteId), ownerId: q.ownerId === 'unassigned' ? 'unassigned' : id(q.ownerId) }));
   },
   async pipelines(req, res) {
     const r = req.query.from || req.query.to || req.query.range === 'today' ? dashboardRange(req.query) : null;

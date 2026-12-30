@@ -1,7 +1,7 @@
 'use client';
 import { useUiVersion } from '@/lib/useUiVersion';
 import { LegacyLeadDetail } from '@/components/legacy/LeadDetail';
-import { use, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -158,38 +158,44 @@ function describeActivity(a) {
   return null;
 }
 
-const AVATAR_TONE = { MPF: 'from-teal-500 to-emerald-600', RMW: 'from-rose-500 to-orange-500', CT: 'from-purple-500 to-indigo-600' };
+const AVATAR_TONE = { MPF: 'from-teal-500 to-emerald-600', RMW: 'from-rose-500 to-orange-500', CT: 'from-purple-500 to-indigo-600', CTMPL: 'from-blue-500 to-indigo-600' };
 const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
 
+/** Stages as one connected bar; the current one is filled. Closed stages that were skipped are never ticked. */
 function StatusStepper({ statuses, current, onPick, disabled }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const box = ref.current; const on = box?.querySelector('[aria-current]');
+    if (on) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  }, [current]);
   if (!statuses?.length) return null;
   const list = [...statuses].sort((x, y) => (x.sort_order ?? 0) - (y.sort_order ?? 0));
   const idx = list.findIndex((s) => s.id === current);
   return (
-    <div className="-mx-1 overflow-x-auto px-1 pb-1">
-      <ol className="flex min-w-max items-center gap-1">
+    <div ref={ref} className="relative overflow-x-auto [scrollbar-width:none]">
+      <ol className="flex min-w-max gap-1">
         {list.map((s, i) => {
           const active = i === idx;
           const past = idx >= 0 && i < idx && !s.is_closed;
           return (
-            <li key={s.id} className="flex items-center gap-1">
+            <li key={s.id} className="flex-1">
               <button
                 type="button"
                 disabled={disabled || active}
+                aria-current={active ? 'step' : undefined}
                 onClick={() => onPick(s.id)}
                 title={active ? 'Current status' : `Move to ${s.name}`}
+                style={{ clipPath: `polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%${i ? ', 9px 50%' : ''})` }}
                 className={cn(
-                  'flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition',
-                  active ? 'border-[hsl(var(--primary))] bg-[hsl(var(--primary))] text-white shadow-sm'
-                    : past ? 'border-[hsl(213_60%_85%)] bg-[hsl(213_70%_96%)] text-[hsl(var(--primary))] hover:bg-[hsl(213_70%_92%)]'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
+                  'flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap pl-5 pr-4 text-[12.5px] font-medium transition-colors',
+                  active ? 'bg-[hsl(var(--primary))] text-white'
+                    : past ? 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
                   disabled && !active && 'cursor-not-allowed opacity-60',
                 )}
               >
-                {past ? <Check className="h-3.5 w-3.5" /> : <span className={cn('h-1.5 w-1.5 rounded-full', active ? 'bg-white' : 'bg-slate-300')} />}
-                {s.name}
+                {past && <Check className="h-3.5 w-3.5 shrink-0" />}{s.name}
               </button>
-              {i < list.length - 1 && <span className={cn('h-px w-3', past || active ? 'bg-[hsl(213_60%_75%)]' : 'bg-slate-200')} />}
             </li>
           );
         })}
@@ -200,13 +206,50 @@ function StatusStepper({ statuses, current, onPick, disabled }) {
 
 function StatTile({ icon: Icon, label, children, tone }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
-      <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', tone || 'bg-slate-100 text-slate-500')}><Icon className="h-4 w-4" /></span>
+    <div className="gloss flex min-w-0 items-center gap-3 rounded-xl p-3 sm:gap-3.5 sm:p-4">
+      <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11', tone || 'bg-slate-100 text-slate-500')}><Icon className="h-5 w-5" strokeWidth={1.9} /></span>
       <div className="min-w-0">
-        <p className="kv-label">{label}</p>
-        <div className="break-words text-[13px] font-medium leading-snug text-slate-800 [overflow-wrap:anywhere] lg:truncate">{children}</div>
+        <p className="text-[12.5px] text-slate-500">{label}</p>
+        <div className="text-[14px] font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere] line-clamp-2">{children}</div>
       </div>
     </div>
+  );
+}
+
+/** What to do next: the open follow-up, or one-tap slots to book one. */
+function NextStepCard({ lead, open, onDone, donePending, onMore }) {
+  const qc = useQueryClient();
+  const next = [...open].sort((x, y) => new Date(x.due_at) - new Date(y.due_at))[0];
+  const late = next && (next.status === 'OVERDUE' || new Date(next.due_at) < new Date());
+  const book = useMutation({
+    mutationFn: (dueAt) => api(`/crm/leads/${lead.id}/followups`, { method: 'POST', body: { dueAt: dueAt.toISOString(), priority: 'MEDIUM', notes: null } }),
+    onSuccess: () => { toast.success('Follow-up scheduled'); qc.invalidateQueries({ queryKey: ['lead', String(lead.id)] }); qc.invalidateQueries({ queryKey: ['followups'] }); },
+    onError: (e) => toast.error(apiMessage(e)),
+  });
+  return (
+    <Card>
+      <CardHeader><CardTitle><CalendarClock className="h-4 w-4" />Next step</CardTitle></CardHeader>
+      <CardContent>
+        {next ? (
+          <div className="space-y-3">
+            <div>
+              <p className={cn('text-[14px] font-semibold', late ? 'text-red-700' : 'text-slate-900')}>{late ? 'Overdue · ' : ''}{formatDateTime(next.due_at)}</p>
+              <p className="mt-0.5 line-clamp-3 text-[13px] text-slate-600 [overflow-wrap:anywhere]">{next.notes || `${titleCase(next.priority)} priority follow-up`}</p>
+              {open.length > 1 && <p className="mt-0.5 text-[12px] text-slate-500">and {open.length - 1} more</p>}
+            </div>
+            <div className="flex gap-2"><Button size="sm" loading={donePending} onClick={() => onDone(next.id)}><CheckCircle2 />Done</Button><Button size="sm" variant="outline" onClick={onMore}>View all</Button></div>
+          </div>
+        ) : (
+          <>
+            <p className="mb-2.5 text-[13px] text-slate-600">No follow-up scheduled. Pick a time:</p>
+            <div className="grid grid-cols-2 gap-2">
+              {QUICK_SLOTS.map(([label, fn]) => <button key={label} type="button" disabled={book.isPending} onClick={() => book.mutate(fn())} className="min-h-10 rounded-lg border border-slate-200 bg-white px-2 text-[12.5px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60">{label}</button>)}
+            </div>
+            <button type="button" onClick={onMore} className="mt-2.5 text-[12.5px] font-medium text-primary hover:underline">Choose date, priority and notes</button>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -343,6 +386,10 @@ function LeadDetailV2({ params }) {
   const openFollowups = lead.followups.filter((f) => f.status !== 'COMPLETED' && f.status !== 'CANCELLED');
   const wa = whatsappHref(lead.phone);
   const statuses = lk?.statuses?.filter((s) => s.is_active || s.id === lead.status_id);
+  // Meta sends raw codes; show them as plain words, and drop the interest when it only repeats the form name.
+  const formLabel = /^meta_lead_ad$/i.test(lead.form_type || '') ? `${/^(ig|insta)/i.test(parse(lead.external_metadata, {}).platform || lead.source || '') ? 'Instagram' : 'Facebook'} lead form` : lead.form_type;
+  const interest = lead.interest && lead.interest !== lead.form_name ? lead.interest : null;
+  const canAssign = lead.assigned_user_id ? can('lead.reassign') : can('lead.assign');
   const sourceText = lead.source_type === LEAD_SOURCE_TYPES.META
     ? `Meta Ads${lead.campaign_name ? ` · ${lead.campaign_name}` : ''}`
     : [lead.source, lead.medium !== 'none' && lead.medium].filter(Boolean).join(' / ');
@@ -371,18 +418,18 @@ function LeadDetailV2({ params }) {
                 {openDups.length > 0 && <Badge variant="warning"><Copy className="mr-1 h-3 w-3" />{openDups.length} possible duplicate{openDups.length > 1 ? 's' : ''}</Badge>}
               </div>
               <p className="mt-1 text-[13px] text-slate-500">
-                {lead.interest ? <>Interested in <span className="font-medium text-slate-700">{lead.interest}</span> · </> : null}
-                Received {timeAgo(receivedAt)}{lead.form_type ? <> via <span className="font-medium text-slate-700">{lead.form_type}</span></> : null}
+                {interest ? <>Interested in <span className="font-medium text-slate-700">{interest}</span> · </> : null}
+                Received {timeAgo(receivedAt)}{formLabel ? <> via <span className="font-medium text-slate-700">{formLabel}</span></> : null}
               </p>
               {lead.merged_into_lead_id && <p className="mt-2 text-sm text-amber-700">This lead was merged into <Link className="underline" href={`/crm/leads/${lead.merged_into_lead_id}`}>lead #{lead.merged_into_lead_id}</Link>.</p>}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 [&>*]:max-sm:flex-1">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 xl:flex-nowrap [&>*]:max-sm:flex-1">
             {lead.phone && <Button asChild className="bg-[hsl(var(--primary))] max-lg:hidden"><a href={`tel:${lead.phone}`}><Phone />Call</a></Button>}
             {wa && <Button asChild variant="outline" className="max-lg:hidden border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"><a href={wa} target="_blank" rel="noopener noreferrer"><WhatsAppIcon className="h-4 w-4" />WhatsApp</a></Button>}
             {lead.email && <Button asChild variant="outline"><a href={`mailto:${lead.email}`}><Mail />Email</a></Button>}
-            {((lead.assigned_user_id ? can('lead.reassign') : can('lead.assign'))) && <Button variant="outline" onClick={() => setDialog('assign')}><UserPlus />{lead.assigned_user_id ? 'Transfer' : 'Assign'}</Button>}
+            {canAssign && <Button variant="outline" onClick={() => setDialog('assign')}><UserPlus />{lead.assigned_user_id ? 'Transfer' : 'Assign'}</Button>}
             {can('lead.edit') && <Button variant="outline" size="icon" aria-label="Edit lead" title="Edit lead" onClick={() => setDialog('edit')} className="max-sm:flex-none"><Pencil /></Button>}
           </div>
         </div>
@@ -407,7 +454,7 @@ function LeadDetailV2({ params }) {
       <AssignmentBanner lead={lead} userId={user?.id} />
 
       {/* ── Key facts ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
         <StatTile icon={User} label="Owner" tone={lead.assigned_user_name ? 'bg-indigo-50 text-indigo-600' : 'bg-amber-50 text-amber-600'}>
           {lead.assigned_user_name || <span className="text-amber-700">Unassigned</span>}
         </StatTile>
@@ -442,11 +489,11 @@ function LeadDetailV2({ params }) {
         </Card>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+      <div className="grid gap-4 lg:grid-rows-[auto_1fr] 2xl:grid-rows-none lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)_300px] [&>*]:min-w-0">
         {/* ── Left column ───────────────────────────────────────── */}
-        <div className="space-y-4 lg:col-span-1">
+        <div className="space-y-4 max-lg:order-2 lg:row-span-2 2xl:row-span-1">
           <Card>
-            <CardHeader><CardTitle>Contact</CardTitle></CardHeader>
+            <CardHeader><CardTitle><User className="h-4 w-4" />Contact</CardTitle></CardHeader>
             <CardContent className="space-y-0.5 p-3 text-[13px]">
               {lead.phone && (
                 <ContactRow icon={Phone} href={`tel:${lead.phone}`} value={lead.phone} label="Phone">
@@ -455,7 +502,7 @@ function LeadDetailV2({ params }) {
               )}
               {lead.email && <ContactRow icon={Mail} href={`mailto:${lead.email}`} value={lead.email} label="Email" />}
               {lead.location && <ContactRow icon={MapPin} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.location)}`} external value={lead.location} />}
-              {lead.interest && <ContactRow icon={Target} value={lead.interest} />}
+              {interest && <ContactRow icon={Target} value={interest} />}
               {lead.resume_url && <ContactRow icon={FileText} href={lead.resume_url} external value="View resume" />}
               {!lead.phone && !lead.email && !lead.location && <p className="px-1 py-2 text-slate-400">No contact details captured.</p>}
               {lead.message && (
@@ -469,7 +516,7 @@ function LeadDetailV2({ params }) {
 
           {lead.source_type === LEAD_SOURCE_TYPES.META ? <LeadAttribution lead={lead} /> : (
           <Card>
-            <CardHeader><CardTitle>Source attribution</CardTitle></CardHeader>
+            <CardHeader><CardTitle><Globe2 className="h-4 w-4" />Source attribution</CardTitle></CardHeader>
             <CardContent>
               {(() => {
                 const ch = channelOf(a);
@@ -506,9 +553,13 @@ function LeadDetailV2({ params }) {
             </CardContent>
           </Card>
           )}
+        </div>
 
+        {/* ── Next step and owner: above the tabs, or a right rail on wide screens ── */}
+        <div className="grid items-start gap-4 max-lg:order-1 md:grid-cols-2 2xl:order-3 2xl:grid-cols-1 2xl:content-start [&>*]:min-w-0">
+          <NextStepCard lead={lead} open={openFollowups} onDone={(fid) => completeFollowup.mutate(fid)} donePending={completeFollowup.isPending} onMore={() => openTab('followups')} />
           <Card>
-            <CardHeader><CardTitle>Assignment</CardTitle></CardHeader>
+            <CardHeader><CardTitle><UserPlus className="h-4 w-4" />Assignment</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center gap-3">
                 <UserAvatar name={lead.assigned_user_name} className="h-10 w-10 text-sm" />
@@ -516,7 +567,7 @@ function LeadDetailV2({ params }) {
                   <p className="truncate text-[13px] font-medium text-slate-800">{lead.assigned_user_name || 'Nobody yet'}</p>
                   <p className="text-[12px] text-slate-500">{lead.assigned_user_name ? 'Lead owner' : 'Assign this lead so it gets followed up'}</p>
                 </div>
-                {((lead.assigned_user_id ? can('lead.reassign') : can('lead.assign'))) && <Button size="sm" variant="outline" onClick={() => setDialog('assign')}>{lead.assigned_user_id ? 'Change' : 'Assign'}</Button>}
+                {canAssign && <Button size="sm" variant="outline" onClick={() => setDialog('assign')}>{lead.assigned_user_id ? 'Change' : 'Assign'}</Button>}
               </div>
               <dl className="divide-y divide-slate-100 border-t border-slate-100">
                 <Row label="Team" value={lead.team_name} />
@@ -526,8 +577,8 @@ function LeadDetailV2({ params }) {
           </Card>
         </div>
 
-        {/* ── Right column ──────────────────────────────────────── */}
-        <div className="lg:col-span-2">
+        {/* ── Activity, notes, follow-ups ───────────────────────── */}
+        <div className="max-lg:order-3 2xl:order-2">
           <Tabs value={tab} onValueChange={setTab} id="lead-tabs" className="scroll-mt-20">
             <TabsList className="max-w-full overflow-x-auto [scrollbar-width:none]">
               <TabsTrigger value="activity">Activity<Count n={lead.activities.length} /></TabsTrigger>

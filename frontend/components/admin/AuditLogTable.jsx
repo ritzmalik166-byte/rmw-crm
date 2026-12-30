@@ -9,6 +9,7 @@ import {
   Trash2, Download, GitMerge, Settings2, Plug, Megaphone, Building2, ChevronDown, Activity, Globe, Pencil, Copy,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAreaBusy } from '@/lib/useAreaBusy';
 import { useAuth } from '@/providers/AuthProvider';
 import { cn, formatDateTime, timeAgo, toQuery } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -147,9 +148,11 @@ function AuditLogTableV2() {
   const allowed = me?.areas?.superAdmin;
   const [f, setF] = useState({ category: 'human', from: '', to: '', page: 1 });
   const q = { ...f, limit: 50 };
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['admin', 'audit', q], queryFn: () => api(`/admin/audit-logs${toQuery(q)}`), placeholderData: keepPreviousData, enabled: Boolean(allowed),
   });
+  const busy = useAreaBusy(isPlaceholderData);
+
   const groups = useMemo(() => {
     const out = [];
     for (const r of data?.rows || []) {
@@ -190,7 +193,7 @@ function AuditLogTableV2() {
         {isLoading || !me ? (
           <div className="space-y-4 p-5">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="flex gap-3"><Skeleton className="h-9 w-9 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-2/3" /><Skeleton className="h-3 w-1/4" /></div></div>)}</div>
         ) : isError ? <ErrorState error={error} onRetry={refetch} /> : !data.rows.length ? <EmptyState title="No activity" description="Nothing matches this filter yet." /> : (
-          <div className={cn('transition-opacity', isFetching && 'opacity-60')}>
+          <div className={busy}>
             {groups.map((g) => (
               <section key={g.label}>
                 <h3 className="sticky top-0 z-[1] border-y border-slate-100 bg-slate-50/95 px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 backdrop-blur first:border-t-0">{g.label}</h3>

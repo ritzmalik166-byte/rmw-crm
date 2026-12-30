@@ -8,6 +8,8 @@ import { api } from '@/lib/api';
 import { cn, timeAgo } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
 import { EmptyState } from '@/components/ui/feedback';
+import { ClientChannelV3 } from '@/components/leads/ChannelViews';
+import { useUiLevel } from '@/lib/useUiVersion';
 import { LeadsWorkspace } from '@/components/leads/LeadsWorkspace';
 
 /**
@@ -78,8 +80,9 @@ function ClientChip({ href, active, title, sub, count, today, last }) {
 
 export default function ClientLeadsPage() {
   const { can } = useAuth();
+  const level = useUiLevel();
   if (!can('lead.channel.client')) {
     return <EmptyState title="No access to Client Leads" description="Ask a Super Admin to grant your role the “View Client Leads” permission (Super Admin → Roles)." />;
   }
-  return <Suspense><ClientLeads /></Suspense>;
+  return <Suspense>{level >= 3 ? <ClientChannelV3 /> : <ClientLeads />}</Suspense>;
 }

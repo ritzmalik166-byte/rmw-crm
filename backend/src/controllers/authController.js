@@ -1,5 +1,13 @@
 import { isUserPro } from '../integrations/razorpay/razorpay.service.js';
 import { authService } from '../services/auth/authService.js';
+import { ssoService } from '../services/auth/ssoService.js';
+import { enabledProviders } from '../services/auth/ssoProviders.js';
+import { socialSignup } from '../services/auth/socialSignup.js';
+import { passkeyService } from '../services/auth/passkeyService.js';
+import { passkeyRepo } from '../repositories/passkeyRepo.js';
+import { firebaseService } from '../services/auth/firebaseService.js';
+import { qrLoginService } from '../services/auth/qrLoginService.js';
+import { signInSchemaReady } from '../services/auth/signInSchema.js';
 import { userRepo } from '../repositories/userRepo.js';
 import { audit } from '../services/auditService.js';
 import { settingsService } from '../services/settingsService.js';
@@ -16,6 +24,23 @@ export const authController = {
   async sendOtp(req, res) { ok(res, await authService.requestLoginOtp(req, res, req.body), 'If this number is registered, a code has been sent.'); },
   async resendOtp(req, res) { ok(res, await authService.resendOtp(req)); },
   async verifyOtp(req, res) { ok(res, await authService.verifyOtp(req, res, req.body)); },
+  async pendingChallenge(req, res) { ok(res, await authService.pendingChallenge(req)); },
+  async socialSignupPending(req, res) { ok(res, socialSignup.pending(req)); },
+  async socialSignup(req, res) { ok(res, await socialSignup.complete(req, res, req.body), 'Your account request has been sent for approval.'); },
+  async passkeyLoginOptions(req, res) { ok(res, await passkeyService.loginOptions(req, res)); },
+  async passkeyLogin(req, res) { ok(res, await passkeyService.login(req, res, req.body)); },
+  async passkeyRegisterOptions(req, res) { ok(res, await passkeyService.registerOptions(req, res)); },
+  async passkeyRegister(req, res) { ok(res, await passkeyService.register(req, res, req.body)); },
+  async passkeyApproveOptions(req, res) { ok(res, await passkeyService.approveOptions(req, res)); },
+  async passkeys(req, res) { ok(res, await passkeyService.list(req)); },
+  async removePasskey(req, res) { await passkeyService.remove(req, Number(req.params.id)); ok(res, null, 'Removed'); },
+  async firebaseLogin(req, res) { ok(res, await firebaseService.signIn(req, res, req.body)); },
+  async ssoStart(req, res) { await ssoService.start(req, res, req.params.provider); },
+  async ssoCallback(req, res) { await ssoService.callback(req, res, req.params.provider); },
+  async qrStart(req, res) { ok(res, await qrLoginService.start(req, res)); },
+  async qrPoll(req, res) { ok(res, await qrLoginService.poll(req, res)); },
+  async qrInfo(req, res) { ok(res, await qrLoginService.info(req, req.body)); },
+  async qrDecide(req, res) { ok(res, await qrLoginService.decide(req, res, req.body)); },
   async trustDevice(req, res) { await authService.trustCurrentDevice(req, req.body); ok(res, null, 'This device is now trusted'); },
   async sessions(req, res) { ok(res, await authService.listSessions(req)); },
   async revokeSession(req, res) { await authService.revokeOwnSession(req, Number(req.params.id)); ok(res, null, 'Device signed out'); },
@@ -68,14 +93,21 @@ export const authController = {
 
   /** Public data needed by the registration and login screens. */
   async publicConfig(_req, res) {
-    const [departments, teams, websites] = await Promise.all([
+    const [departments, teams, websites, extraSignIn, firebase, passkeys] = await Promise.all([
       query('SELECT id, name FROM departments WHERE is_active = 1 ORDER BY name'),
       query('SELECT id, name, department_id FROM teams WHERE is_active = 1 ORDER BY name'),
       query('SELECT id, code, name FROM websites WHERE is_active = 1 ORDER BY id'),
+      signInSchemaReady(),
+      firebaseService.publicConfig(),
+      passkeyRepo.ready(),
     ]);
     ok(res, {
       departments, teams, websites,
       otpEnabled: isOtpProviderConfigured(),
+      smartSignIn: extraSignIn,
+      firebase,
+      passkeys,
+      socialProviders: extraSignIn ? enabledProviders() : [],
       trustedDeviceDays: await settingsService.get('auth.trusted_device_days_options'),
       trustedDeviceDefault: await settingsService.get('auth.trusted_device_default_days'),
     });

@@ -77,24 +77,24 @@ export function Pagination({ meta, onPage }) {
 
 export function PageHeader({ title, description, actions }) {
   return (
-    <div className="mb-4 flex flex-col gap-3 border-b pb-4 sm:mb-3 sm:flex-row sm:items-end sm:justify-between sm:gap-2 sm:pb-3">
+    <div className="page-head mb-4 flex flex-col gap-3 border-b pb-4 sm:mb-3 sm:flex-row sm:items-end sm:justify-between sm:gap-2 sm:pb-3">
       <div className="min-w-0">
         <h1 className="text-[17px] font-semibold text-slate-900 [overflow-wrap:anywhere]">{title}</h1>
         {description && <p className="mt-0.5 text-[12px] text-muted-foreground [overflow-wrap:anywhere]">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 [&>*]:h-10 [&>*]:flex-1 sm:[&>*]:h-8 sm:[&>*]:flex-none">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 sm:max-w-[70%] sm:shrink-0 [&>*]:h-10 [&>*]:flex-1 sm:[&>*]:h-8 sm:[&>*]:flex-none">{actions}</div>}
     </div>
   );
 }
 
 export function StatCard({ label, value, hint, icon: Icon, tone, logo }) {
   return (
-    <div className="gloss gloss-hover relative overflow-hidden rounded-2xl px-4 py-3">
+    <div className="stat-card gloss gloss-hover relative overflow-hidden rounded-2xl px-4 py-3">
       <span aria-hidden className={cn('pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full opacity-60 blur-2xl', tone === 'danger' ? 'bg-red-200' : tone === 'warning' ? 'bg-amber-200' : tone === 'success' ? 'bg-emerald-200' : 'bg-[hsl(var(--accent))]')} />
       <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[hsl(var(--primary))] via-[hsl(var(--ring))] to-[hsl(var(--saffron))] opacity-80" />
       <div className="relative flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{logo && <img src={logo} alt="" aria-hidden className="h-4 w-4 object-contain" />}{label}</p>
-        {Icon && <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-b from-white to-slate-100 shadow-[inset_0_1px_0_#fff,0_1px_2px_rgb(16_24_40/0.08)] ring-1 ring-slate-200/70', tone === 'danger' && 'text-red-500', tone === 'warning' && 'text-amber-500', tone === 'success' && 'text-emerald-600', !tone && 'text-[hsl(var(--primary))]')}><Icon className="h-3.5 w-3.5" /></span>}
+        {Icon && <span data-tone={tone || 'info'} className={cn('stat-icon flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-b from-white to-slate-100 shadow-[inset_0_1px_0_#fff,0_1px_2px_rgb(16_24_40/0.08)] ring-1 ring-slate-200/70', tone === 'danger' && 'text-red-500', tone === 'warning' && 'text-amber-500', tone === 'success' && 'text-emerald-600', !tone && 'text-[hsl(var(--primary))]')}><Icon className="h-3.5 w-3.5" /></span>}
       </div>
       <p className="relative mt-1.5 text-[22px] font-semibold tabular-nums tracking-tight text-slate-900">{value ?? '—'}</p>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}

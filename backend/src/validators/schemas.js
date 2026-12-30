@@ -8,7 +8,13 @@ const str = (max = 255) => z.string().trim().max(max);
 const optStr = (max = 255) => z.string().trim().max(max).optional().nullable().transform((v) => (v === '' ? null : v));
 const bool = z.union([z.boolean(), z.enum(['true', 'false']).transform((v) => v === 'true')]);
 
+const passkeyResponse = z.object({
+  id: z.string().min(10).max(2000), rawId: z.string().max(2000), type: z.literal('public-key'),
+  response: z.record(z.any()), clientExtensionResults: z.record(z.any()).default({}), authenticatorAttachment: z.string().max(40).optional().nullable().transform((v) => v || undefined),
+});
+
 export const auth = {
+  passkey: z.object({ response: passkeyResponse }),
   register: z.object({
     fullName: str(150).min(2, 'Enter your full name'),
     mobile: mobileSchema,
@@ -28,13 +34,17 @@ export const auth = {
     trustDevice: z.boolean().default(false),
     trustDays: z.coerce.number().int().optional(),
   }),
+  socialSignup: z.object({ fullName: str(150).min(2, 'Enter your full name'), mobile: mobileSchema, avatar: avatarSchema.refine(Boolean, 'Upload a profile picture') }),
+  firebaseLogin: z.object({ idToken: z.string().min(100).max(8192) }),
+  qrInfo: z.object({ token: z.string().min(40).max(64) }),
+  qrDecide: z.object({ token: z.string().min(40).max(64), approve: z.boolean(), code: z.string().trim().regex(/^\d{2}$/, 'Enter the two-digit number shown on your computer').optional(), passkey: passkeyResponse.optional() }),
   trust: z.object({ days: z.coerce.number().int() }),
   forgot: z.object({ email: emailSchema }),
   reset: z.object({ token: z.string().min(20).max(200), password: passwordSchema, confirmPassword: z.string() })
     .refine((d) => d.password === d.confirmPassword, { message: 'Passwords do not match', path: ['confirmPassword'] }),
   changePassword: z.object({ currentPassword: z.string().min(1), newPassword: passwordSchema }),
   profile: z.object({ fullName: str(150).min(2) }),
-  uiPrefs: z.object({ version: z.union([z.literal(1), z.literal(2)]).optional(), tourDone: z.boolean().optional() }),
+  uiPrefs: z.object({ version: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(), tourDone: z.boolean().optional() }),
   avatar: z.object({ avatar: avatarSchema }),
   mobileChangeRequest: z.object({ mobile: mobileSchema, currentPassword: z.string().min(1).max(128) }),
   emailChangeRequest: z.object({ email: emailSchema, currentPassword: z.string().min(1).max(128) }),

@@ -1,133 +1,112 @@
 'use client';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
-import { Users2, UserX, Sparkles, CalendarClock, AlertTriangle, Trophy, Percent, UserPlus, Plug } from 'lucide-react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { Activity, AlarmClock, ArrowRight, CalendarClock, Megaphone, Percent, PieChart as PieIcon, Plug, Sparkles, TrendingUp, UserPlus, UserX, Users, UsersRound, Workflow } from 'lucide-react';
 import { api } from '@/lib/api';
-import { timeAgo, titleCase } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge, WebsiteBadge, WEBSITE_LOGOS } from '@/components/ui/badge';
+import { timeAgo } from '@/lib/utils';
+import { useAreaBusy } from '@/lib/useAreaBusy';
+import { Badge, WebsiteLogo, WEBSITE_LOGOS } from '@/components/ui/badge';
 import { DateRangeFilter, rangeLabel, useLeadsRange } from '@/components/ui/date-range';
-import { ErrorState, PageHeader, Skeleton, StatCard, EmptyState } from '@/components/ui/feedback';
+import { ErrorState, PageHeader, Skeleton } from '@/components/ui/feedback';
+import { ChartCard, RankBars, Stat } from '@/components/dashboard/Analytics';
+import { ActivityFeed, PanelLink, TeamTable } from './panels';
 
-function ActivityList({ rows }) {
-  if (!rows?.length) return <EmptyState title="No activity yet" />;
-  return (
-    <ul className="divide-y">
-      {rows.map((a) => (
-        <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
-          <span className="min-w-0 truncate"><span className="font-medium">{a.actor || 'System'}</span> · {titleCase(a.type)} · <Link className="hover:underline" href={`/crm/leads/${a.lead_id}`}>{a.lead_name || a.external_lead_id}</Link></span>
-          <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(a.created_at)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function TeamPerf({ rows }) {
-  if (!rows?.length) return <EmptyState title="No assigned leads yet" />;
-  return (
-    <div className="overflow-x-auto"><table className="w-full text-sm">
-      <thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr><th className="px-4 py-2 text-left font-medium sm:px-5">User</th><th className="px-3 py-2 text-right font-medium">Assigned</th><th className="px-3 py-2 text-right font-medium">Open</th><th className="px-4 py-2 text-right font-medium sm:px-5">Converted</th></tr></thead>
-      <tbody className="divide-y">{rows.map((u) => <tr key={u.id}><td className="px-4 py-2 [overflow-wrap:anywhere] sm:px-5">{u.full_name}</td><td className="px-3 py-2 text-right tabular-nums">{u.assigned}</td><td className="px-3 py-2 text-right tabular-nums">{u.open_leads}</td><td className="px-4 py-2 text-right tabular-nums sm:px-5">{u.converted}</td></tr>)}</tbody>
-    </table></div>
-  );
-}
+const DashSkeleton = () => (
+  <div className="grid gap-4 lg:grid-cols-2" aria-busy="true" aria-label="Loading dashboard">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[84px] rounded-xl" />)}</div>
+    <Skeleton className="h-80 rounded-xl" /><Skeleton className="h-80 rounded-xl" />
+  </div>
+);
 
 export function AdminDashboard() {
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['dashboard', 'crm'], queryFn: () => api('/crm/dashboard'), refetchInterval: 60_000 });
-  if (isLoading) return <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-24" />)}</div>;
-  if (isError) return <Card><ErrorState error={error} onRetry={refetch} /></Card>;
-  const t = data.team;
+  if (isLoading) return <DashSkeleton />;
+  if (isError) return <div className="panel"><ErrorState error={error} onRetry={refetch} /></div>;
+  const l = data.team?.leads || {};
+  const f = data.team?.followups || {};
+  const waiting = Number(l.unassigned) || 0;
   return (
     <>
       <PageHeader title="Admin dashboard" description="Team leads, assignment backlog and follow-up health." />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
-        <StatCard label="Team leads" value={t?.leads.total} icon={Users2} />
-        <StatCard label="Unassigned" value={t?.leads.unassigned} icon={UserX} tone={t?.leads.unassigned ? 'warning' : undefined} />
-        <StatCard label="New" value={t?.leads.new_leads} icon={Sparkles} />
-        <StatCard label="Follow-ups today" value={t?.followups.due_today} icon={CalendarClock} />
-        <StatCard label="Overdue" value={t?.followups.overdue} icon={AlertTriangle} tone={t?.followups.overdue ? 'danger' : undefined} />
-        <StatCard label="Conversions (30d)" value={t?.leads.converted_30d} icon={Trophy} tone="success" />
-      </div>
-      {t?.leads.unassigned > 0 && <p className="mt-3 text-sm"><Link className="font-medium underline" href="/crm/leads?assignedUserId=unassigned">Assign the {t.leads.unassigned} unassigned lead(s)</Link></p>}
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <Card><CardHeader><CardTitle>Team performance</CardTitle></CardHeader><CardContent className="p-0"><TeamPerf rows={t?.teamPerformance} /></CardContent></Card>
-        <Card><CardHeader><CardTitle>Recent activity</CardTitle></CardHeader><CardContent className="p-0"><ActivityList rows={data.activity} /></CardContent></Card>
+      <div className="space-y-4">
+        {waiting > 0 && (
+          <Link href="/crm/leads?assignedUserId=unassigned" className="gloss gloss-hover flex items-center gap-3.5 rounded-xl p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600"><UserX className="h-5 w-5" strokeWidth={1.9} /></span>
+            <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">{waiting.toLocaleString('en-IN')} {waiting === 1 ? 'lead is' : 'leads are'} waiting for an owner</span><span className="block text-[12.5px] text-slate-500">Assign them so someone follows up.</span></span>
+            <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-primary">Assign<ArrowRight className="h-4 w-4" /></span>
+          </Link>
+        )}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Stat label="Team leads" icon={Users} tone="bg-blue-50 text-blue-600" value={l.total} />
+          <Stat label="Still new" icon={Sparkles} tone="bg-violet-50 text-violet-600" value={l.new_leads} />
+          <Stat label="Unassigned" icon={UserX} tone="bg-amber-50 text-amber-600" value={l.unassigned} />
+          <Stat label="Follow-ups today" icon={CalendarClock} tone="bg-indigo-50 text-indigo-600" value={f.due_today} />
+          <Stat label="Overdue follow-ups" icon={AlarmClock} tone="bg-red-50 text-red-600" value={f.overdue} />
+          <Stat label="Converted (30 days)" icon={TrendingUp} tone="bg-emerald-50 text-emerald-600" value={l.converted_30d} />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+          <ChartCard title="Team performance" icon={UsersRound}><TeamTable rows={data.team?.teamPerformance} /></ChartCard>
+          <ChartCard title="Recent activity" icon={Activity}><ActivityFeed rows={data.activity} /></ChartCard>
+        </div>
       </div>
     </>
   );
 }
 
+function IntegrationHealth({ rows }) {
+  if (!rows) return <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div>;
+  return (
+    <ul className="divide-y divide-slate-100">
+      {rows.map((i) => {
+        const bad = Number(i.failed_events) > 0 || (i.last_failure_at && (!i.last_success_at || new Date(i.last_failure_at) > new Date(i.last_success_at)));
+        return (
+          <li key={i.website_id} className="flex items-center gap-3 py-2.5">
+            <WebsiteLogo code={i.code} className="h-7 w-7" />
+            <div className="min-w-0 flex-1 leading-snug"><p className="truncate font-medium text-slate-800">{i.name || i.code}</p><p className="text-[12px] text-slate-500">{i.last_received_at ? `Last lead ${timeAgo(i.last_received_at)}` : 'No leads received yet'}</p></div>
+            <Badge variant={!i.api_key_prefix ? 'warning' : bad ? 'danger' : 'success'}>{!i.api_key_prefix ? 'No key' : bad ? 'Errors' : 'Healthy'}</Badge>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function SuperAdminDashboard() {
   const [range, setRange] = useLeadsRange();
-  const all = range.preset === 'all';
-  const from = all ? '2000-01-01' : range.from;
-  const to = all ? new Date().toISOString() : range.to;
-  const analytics = useQuery({ queryKey: ['admin', 'analytics', 'sa-dash', range.preset, range.from, range.to], queryFn: () => api(`/admin/analytics?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`), refetchInterval: 120_000, placeholderData: (prev) => prev });
+  const analytics = useQuery({ queryKey: ['admin', 'analytics', 'sa-dash', range.preset, range.from, range.to], queryFn: () => api(`/admin/analytics?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`), refetchInterval: 120_000, placeholderData: keepPreviousData });
   const integrations = useQuery({ queryKey: ['admin', 'integrations'], queryFn: () => api('/admin/integrations'), refetchInterval: 60_000 });
   const pending = useQuery({ queryKey: ['admin', 'requests', 'pending-count'], queryFn: () => api('/admin/user-requests?status=PENDING_APPROVAL&limit=1') });
   const dash = useQuery({ queryKey: ['dashboard', 'crm'], queryFn: () => api('/crm/dashboard') });
+  const busy = useAreaBusy(analytics.isPlaceholderData);
 
-  if (analytics.isLoading) return <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-24" />)}</div>;
-  if (analytics.isError) return <Card><ErrorState error={analytics.error} onRetry={analytics.refetch} /></Card>;
+  if (analytics.isLoading) return <DashSkeleton />;
+  if (analytics.isError) return <div className="panel"><ErrorState error={analytics.error} onRetry={analytics.refetch} /></div>;
   const a = analytics.data;
-  const site = (code) => a.byWebsite.find((w) => w.code === code)?.total || 0;
+  const label = rangeLabel(range);
+  const site = (code) => Number(a.byWebsite.find((w) => w.code === code)?.total || 0);
+  const rows = (list, name) => list.map((r, i) => ({ id: r.code || `${i}-${name(r)}`, name: name(r), total: Number(r.total), ...(r.converted === undefined ? {} : { converted: Number(r.converted || 0) }) }));
 
   return (
     <>
-      <PageHeader
-        title="Super Admin dashboard"
-        description={all ? 'All leads across every website.' : `${rangeLabel(range)} · leads across every website.`}
-        actions={<DateRangeFilter value={range} onChange={setRange} />}
-      />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Total leads" value={a.totals.total.toLocaleString('en-IN')} icon={Users2} />
-        <StatCard label="Conversion rate" value={`${a.totals.conversionRate}%`} hint={`${a.totals.converted} converted`} icon={Percent} />
-        <StatCard label="Pending account requests" value={pending.data?.meta?.total ?? '—'} icon={UserPlus} tone={pending.data?.meta?.total ? 'warning' : undefined} />
-        <StatCard label="Unassigned" value={a.totals.unassigned} icon={UserX} tone={a.totals.unassigned ? 'warning' : undefined} />
+      <PageHeader title="Super Admin dashboard" description={`${label} · leads across every website.`} />
+      <div className="space-y-4">
+        <div className="panel flex flex-wrap items-center gap-2 p-3"><DateRangeFilter value={range} onChange={setRange} /></div>
+        <div className={`grid grid-cols-1 gap-4 rounded-xl sm:grid-cols-2 xl:grid-cols-4 ${busy}`}>
+          <Stat label={`Leads · ${label}`} icon={Users} tone="bg-blue-50 text-blue-600" value={a.totals.total} />
+          <Stat label="Conversion rate" icon={Percent} tone="bg-emerald-50 text-emerald-600" value={a.totals.conversionRate} format={() => `${a.totals.conversionRate}%`} hint={`${Number(a.totals.converted).toLocaleString('en-IN')} converted`} />
+          <Stat label="Unassigned" icon={UserX} tone="bg-amber-50 text-amber-600" value={a.totals.unassigned} href="/crm/leads?view=unassigned" />
+          <Stat label="Account requests waiting" icon={UserPlus} tone="bg-violet-50 text-violet-600" value={pending.data?.meta?.total ?? 0} href="/super-admin/user-requests" />
+          {['MPF', 'RMW', 'CT', 'CTMPL'].map((c) => <Stat key={c} label={`${c} leads`} logo={WEBSITE_LOGOS[c]} value={site(c)} href={`/crm/pipeline/${c.toLowerCase()}`} />)}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+          <ChartCard title="Leads by status" note={label} icon={Workflow} busy={busy}><RankBars rows={rows(a.byStatus, (s) => s.name)} empty={{ title: 'No leads in this period' }} /></ChartCard>
+          <ChartCard title="Leads by source" note="Top 8" icon={PieIcon} busy={busy}><RankBars rows={rows(a.bySource.slice(0, 8), (s) => (s.medium && s.medium !== 'none' ? `${s.source} / ${s.medium}` : s.source))} empty={{ title: 'No leads in this period' }} /></ChartCard>
+          <ChartCard title="Top campaigns" note={label} icon={Megaphone} busy={busy} action={<PanelLink href="/super-admin/analytics">Analytics</PanelLink>}><RankBars rows={rows(a.byCampaign.slice(0, 8), (c) => c.campaign)} empty={{ title: 'No campaign-tagged leads', text: 'Leads with a UTM campaign appear here.' }} /></ChartCard>
+          <ChartCard title="Integration health" icon={Plug} action={<PanelLink href="/super-admin/integrations">Manage</PanelLink>}><IntegrationHealth rows={integrations.data} /></ChartCard>
+          <ChartCard title="User performance" note={label} icon={UsersRound} busy={busy}><TeamTable rows={a.byUser.map((u) => ({ ...u, assigned: u.total }))} /></ChartCard>
+          <ChartCard title="Recent activity" icon={Activity}><ActivityFeed rows={dash.data?.activity} /></ChartCard>
+        </div>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {['MPF', 'RMW', 'CT', 'CTMPL'].map((c) => <StatCard key={c} label={`${c} leads`} logo={WEBSITE_LOGOS[c]} value={site(c).toLocaleString('en-IN')} />)}
-      </div>
-
-      <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="flex items-center gap-2"><Plug className="h-4 w-4" />Integration health</CardTitle><Link href="/super-admin/integrations" className="text-xs text-muted-foreground hover:text-foreground">Manage</Link></CardHeader>
-          <CardContent className="space-y-2">
-            {integrations.data?.map((i) => {
-              const bad = Number(i.failed_events) > 0 || (i.last_failure_at && (!i.last_success_at || new Date(i.last_failure_at) > new Date(i.last_success_at)));
-              return (
-                <div key={i.website_id} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><WebsiteBadge code={i.code} />{i.last_received_at ? `last lead ${timeAgo(i.last_received_at)}` : 'no leads received yet'}</span>
-                  <Badge variant={!i.api_key_prefix ? 'warning' : bad ? 'danger' : 'success'}>{!i.api_key_prefix ? 'No key' : bad ? 'Errors' : 'OK'}</Badge>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Leads by source</CardTitle></CardHeader>
-          <CardContent className="space-y-1.5 text-sm">
-            {a.bySource.slice(0, 8).map((s, i) => <div key={i} className="flex justify-between gap-3"><span className="min-w-0 truncate">{s.source}{s.medium && s.medium !== 'none' ? ` / ${s.medium}` : ''}</span><span className="tabular-nums text-muted-foreground">{s.total}</span></div>)}
-            {!a.bySource.length && <p className="text-muted-foreground">No data</p>}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Top campaigns</CardTitle></CardHeader>
-          <CardContent className="space-y-1.5 text-sm">
-            {a.byCampaign.slice(0, 8).map((c, i) => <div key={i} className="flex justify-between gap-3"><span className="min-w-0 truncate">{c.campaign}</span><span className="tabular-nums text-muted-foreground">{c.total}</span></div>)}
-            {!a.byCampaign.length && <p className="text-muted-foreground">No campaign-tagged leads</p>}
-          </CardContent>
-        </Card>
-      </div>
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>Leads by status</CardTitle></CardHeader>
-          <CardContent className="space-y-1.5 text-sm">{a.byStatus.map((s) => <div key={s.code} className="flex justify-between"><span>{s.name}</span><span className="tabular-nums text-muted-foreground">{s.total}</span></div>)}</CardContent>
-        </Card>
-        <Card><CardHeader><CardTitle>User performance</CardTitle></CardHeader><CardContent className="p-0"><TeamPerf rows={a.byUser.map((u) => ({ id: u.id, full_name: u.full_name, assigned: u.total, open_leads: u.open_leads, converted: u.converted }))} /></CardContent></Card>
-      </div>
-      <Card className="mt-5"><CardHeader><CardTitle>Recent activity</CardTitle></CardHeader><CardContent className="p-0"><ActivityList rows={dash.data?.activity} /></CardContent></Card>
     </>
   );
 }

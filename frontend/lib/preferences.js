@@ -18,7 +18,15 @@ export const ACCENTS = {
   slate: { label: 'Graphite', primary: '215 25% 27%', ring: '215 20% 40%', accent: '214 32% 95%', accentFg: '215 25% 22%' },
 };
 
-export const DEFAULT_PREFS = { accent: 'blue', density: 'comfortable', textSize: 'm', corners: 'rounded', stickySummary: true };
+/** 3.0 sidebar colours. The default is set in globals.css; the others there match on html[data-sidebar]. Keep both lists in step. */
+export const SIDEBARS = {
+  navy: { label: 'Navy', color: '226 46% 19%' },
+  green: { label: 'Dark green', color: '162 42% 15%' },
+  maroon: { label: 'Maroon', color: '345 42% 19%' },
+  steel: { label: 'Steel blue', color: '206 48% 21%' },
+};
+
+export const DEFAULT_PREFS = { sidebar: 'navy', accent: 'blue', density: 'comfortable', textSize: 'm', corners: 'rounded', stickySummary: true };
 const ZOOM = { s: 0.92, m: 1, l: 1.08 };
 const RADIUS = { square: '0.25rem', rounded: '0.625rem', soft: '0.9rem' };
 
@@ -43,6 +51,7 @@ export function applyPrefs(p = readPrefs()) {
   root.style.zoom = String(ZOOM[p.textSize] || 1);
   root.style.setProperty('--zoom', String(ZOOM[p.textSize] || 1));
   root.dataset.density = p.density === 'compact' ? 'compact' : 'comfortable';
+  root.dataset.sidebar = SIDEBARS[p.sidebar] ? p.sidebar : 'navy';
   root.dataset.stickySummary = p.stickySummary === false ? 'off' : 'on';
 }
 
@@ -68,4 +77,4 @@ export function usePrefs() {
 /** Inline script for <head>: applies saved prefs before React loads. Keep in sync with applyPrefs(). */
 export const PREFS_BOOT_SCRIPT = `(function(){try{var p=JSON.parse(localStorage.getItem('${PREFS_KEY}')||'{}')||{};var A=${JSON.stringify(
   Object.fromEntries(Object.entries(ACCENTS).map(([k, v]) => [k, [v.primary, v.ring, v.accent, v.accentFg]])),
-)};var a=A[p.accent]||A.blue,r=document.documentElement,s=r.style;s.setProperty('--primary',a[0]);s.setProperty('--ring',a[1]);s.setProperty('--accent',a[2]);s.setProperty('--accent-foreground',a[3]);s.setProperty('--radius',({square:'0.25rem',soft:'0.9rem'})[p.corners]||'0.625rem');s.zoom=({s:0.92,l:1.08})[p.textSize]||1;s.setProperty('--zoom',s.zoom);r.dataset.density=p.density==='compact'?'compact':'comfortable';r.dataset.stickySummary=p.stickySummary===false?'off':'on';}catch(e){}})();`;
+)};var a=A[p.accent]||A.blue,r=document.documentElement,s=r.style;s.setProperty('--primary',a[0]);s.setProperty('--ring',a[1]);s.setProperty('--accent',a[2]);s.setProperty('--accent-foreground',a[3]);s.setProperty('--radius',({square:'0.25rem',soft:'0.9rem'})[p.corners]||'0.625rem');s.zoom=({s:0.92,l:1.08})[p.textSize]||1;s.setProperty('--zoom',s.zoom);r.dataset.density=p.density==='compact'?'compact':'comfortable';r.dataset.sidebar=p.sidebar||'navy';r.dataset.stickySummary=p.stickySummary===false?'off':'on';}catch(e){}})();`;

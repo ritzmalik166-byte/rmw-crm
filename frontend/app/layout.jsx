@@ -1,4 +1,5 @@
 import { Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { MaintenanceGate } from '@/components/MaintenanceGate';
@@ -9,6 +10,8 @@ import { UI_BOOT_SCRIPT } from '@/lib/uiVersion';
 import './globals.css';
 
 // Plus Jakarta Sans: readable at small table sizes, with tabular figures for counts and phone numbers.
+// Inter: the 3.0 and sign-in typeface. Served from this app, so it never depends on reaching Google Fonts.
+const inter = localFont({ src: './fonts/inter-latin.woff2', weight: '100 900', variable: '--font-inter', display: 'swap' });
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-sans', display: 'swap' });
 
 export const metadata = {
@@ -31,7 +34,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={sans.variable} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         {/* Personal Appearance settings, applied before first paint. */}
         <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT_SCRIPT }} />

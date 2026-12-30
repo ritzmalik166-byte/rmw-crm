@@ -84,7 +84,7 @@ export default function UpgradePage() {
       {!data.configured && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Payments are not set up yet. Ask your administrator to add the Razorpay keys.</p>}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="flex flex-col rounded-2xl border bg-card p-5">
+        <div className="flex flex-col gloss rounded-2xl border p-5">
           <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Free</h2>{!data.pro && <Badge variant="secondary">Current plan</Badge>}</div>
           <div className="mt-3 text-3xl font-semibold">₹0</div>
           <div className="text-sm text-muted-foreground">{data.devices.free} device at a time</div>
@@ -99,7 +99,7 @@ export default function UpgradePage() {
         </div>
 
         {plans.map((p) => (
-          <div key={p.key} className={cn('relative flex flex-col rounded-2xl border bg-card p-5', p.key === 'ANNUAL' && 'border-primary ring-2 ring-primary/25')}>
+          <div key={p.key} className={cn('relative flex flex-col gloss rounded-2xl border p-5', p.key === 'ANNUAL' && 'ring-2 ring-primary')}>
             {p.best && <span className="absolute -top-3 right-4 rounded-full bg-primary px-3 py-0.5 text-xs font-semibold text-primary-foreground">{p.best}</span>}
             <h2 className="flex items-center gap-2 text-lg font-semibold"><Sparkles className="h-4 w-4 text-amber-500" />{p.name}</h2>
             <div className="mt-3 text-3xl font-semibold">{inr(p.perMonth)}<span className="text-base font-normal text-muted-foreground"> / month</span></div>
@@ -117,7 +117,7 @@ export default function UpgradePage() {
       <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5" />Payments are handled by Razorpay (UPI, cards, net banking, wallets). The CRM never sees your card or UPI details.</p>
 
       {data.payments.length > 0 && (
-        <div className="mt-6 rounded-2xl border bg-card p-5">
+        <div className="mt-6 gloss rounded-2xl border p-5">
           <h2 className="mb-3 font-semibold">Your payments</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

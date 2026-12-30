@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "main": "src/server.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node --use-system-ca --watch src/server.js",
     "start": "node src/server.js",
@@ -21,12 +23,13 @@
     "test": "node --test \"test/**/*.test.js\""
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
+    "@simplewebauthn/server": "^13.3.3",
     "@socket.io/redis-adapter": "^8.3.0",
     "@socket.io/redis-emitter": "^5.1.0",
+    "bcryptjs": "^2.4.3",
     "bullmq": "^5.12.0",
-    "cookie": "^0.7.2",
     "compression": "^1.7.4",
+    "cookie": "^0.7.2",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

@@ -1,4 +1,5 @@
 import { query, one, transaction } from '../config/db.js';
+import { clientLogo } from './clientLogos.js';
 import { leadVisibilitySql, websiteScope } from '../middleware/scope.js';
 import { audit } from './auditService.js';
 import { notificationService } from '../notifications/notificationService.js';
@@ -166,7 +167,8 @@ export const leadService = {
     );
     const summary = f.summary ? Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, Number(v || 0)])) : undefined;
     const rows = await query(`SELECT ${LIST_SELECT} ${LIST_FROM} WHERE ${where} ORDER BY ${sort} ${dir}, l.id DESC LIMIT ? OFFSET ?`, [...params, limit, offset]);
-    return { total: counts.total, summary, rows: rows.map(withResume) };
+    const isClient = (r) => [LEAD_SOURCE_TYPES.LANDING_PAGE, LEAD_SOURCE_TYPES.META_FORM].includes(r.source_type);
+    return { total: counts.total, summary, rows: rows.map(withResume).map((r) => (isClient(r) ? { ...r, client_logo: clientLogo(r.form_name, r.interest) } : r)) };
   },
 
   /**
@@ -530,8 +532,11 @@ export const leadService = {
        GROUP BY l.form_name ORDER BY last_lead_at DESC`,
       [startOfTodayIst(), ...vis.params, LEAD_SOURCE_TYPES.LANDING_PAGE, LEAD_SOURCE_TYPES.META_FORM],
     );
-    return rows.map((r) => ({ client: r.client || 'Unnamed client', clientName: r.client, total: Number(r.total), newLeads: Number(r.new_leads || 0),
-      today: Number(r.today || 0), lastLeadAt: r.last_lead_at, projects: r.projects ? r.projects.split('||').filter(Boolean) : [] }));
+    return rows.map((r) => {
+      const projects = r.projects ? r.projects.split('||').filter(Boolean) : [];
+      return { client: r.client || 'Unnamed client', clientName: r.client, logo: clientLogo(r.client, ...projects), total: Number(r.total), newLeads: Number(r.new_leads || 0),
+        today: Number(r.today || 0), lastLeadAt: r.last_lead_at, projects };
+    });
   },
 
   statuses: () => query('SELECT * FROM lead_statuses ORDER BY sort_order'),

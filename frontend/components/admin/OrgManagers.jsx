@@ -2,20 +2,22 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Users } from 'lucide-react';
+import { Building2, Globe2, Plus, Pencil, Tags, Trash2, Users, UsersRound } from 'lucide-react';
 import { api, apiMessage } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
 import { STATUS_COLORS, toQuery } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge, StatusBadge, WebsiteBadge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge, StatusBadge, WebsiteBadge, WebsiteLogo } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/controls';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, PageHeader, Skeleton, TableSkeleton } from '@/components/ui/feedback';
+import { ChartCard } from '@/components/dashboard/Analytics';
 import { useOrg, MultiCheck } from './common';
+import { IconTile } from './panels';
 
 import { confirmAction } from '@/components/ui/confirm';
 function useSave(key, okMsg) {
@@ -64,7 +66,7 @@ export function DepartmentsManager() {
             <TableBody>
               {data.map((d) => (
                 <TableRow key={d.id}>
-                  <TableCell className="font-medium">{d.name}</TableCell>
+                  <TableCell><div className="flex items-center gap-3 font-medium text-slate-900"><IconTile icon={Building2} />{d.name}</div></TableCell>
                   <TableCell className="text-sm text-muted-foreground">{d.description || '—'}</TableCell>
                   <TableCell>{d.team_count}</TableCell><TableCell>{d.user_count}</TableCell>
                   <TableCell className="text-right">{manage && <>
@@ -168,7 +170,7 @@ export function TeamsManager() {
             <TableBody>
               {data.map((t) => (
                 <TableRow key={t.id}>
-                  <TableCell className="font-medium">{t.name}</TableCell>
+                  <TableCell><div className="flex items-center gap-3 font-medium text-slate-900"><IconTile icon={UsersRound} tone="violet" />{t.name}</div></TableCell>
                   <TableCell className="text-sm">{t.department_name}</TableCell>
                   <TableCell>{t.website_code ? <WebsiteBadge code={t.website_code} /> : '—'}</TableCell>
                   <TableCell>{t.member_count}</TableCell>
@@ -231,7 +233,7 @@ export function WebsitesManager({ canEdit = false }) {
             <TableBody>
               {data.map((w) => (
                 <TableRow key={w.id}>
-                  <TableCell><WebsiteBadge code={w.code} /> <span className="ml-1 font-medium">{w.name}</span></TableCell>
+                  <TableCell><div className="flex items-center gap-3"><WebsiteLogo code={w.code} className="h-8 w-8" /><div><div className="font-medium text-slate-900">{w.name}</div><div className="text-xs text-muted-foreground">{w.code}</div></div></div></TableCell>
                   <TableCell className="text-sm">{w.domain}</TableCell>
                   <TableCell className="font-mono text-xs">{w.external_id_prefix}-</TableCell>
                   <TableCell className="tabular-nums">{Number(w.lead_count).toLocaleString('en-IN')}</TableCell>
@@ -280,9 +282,9 @@ export function LeadConfigManager() {
   return (
     <>
       <PageHeader title="Lead configuration" description="Lead statuses used across all websites, and the lead sources detected so far." actions={manage && <Button onClick={() => setEdit({ code: '', name: '', color: 'slate', sort_order: 100, is_active: 1 })}><Plus />Add status</Button>} />
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <Card className="overflow-hidden lg:col-span-2">
-          <CardHeader><CardTitle>Statuses</CardTitle></CardHeader>
+          <CardHeader><CardTitle><Tags className="h-4 w-4" />Statuses</CardTitle></CardHeader>
           {isLoading ? <TableSkeleton cols={4} /> : (
             <>
             <ul className="divide-y md:hidden">
@@ -315,13 +317,9 @@ export function LeadConfigManager() {
             </>
           )}
         </Card>
-        <Card>
-          <CardHeader><CardTitle>Lead sources</CardTitle></CardHeader>
-          <CardContent>
-            <p className="mb-3 text-xs text-muted-foreground">Created automatically from UTM source, click IDs and referrers.</p>
+        <ChartCard title="Lead sources" note="Created automatically from UTM source, click IDs and referrers." icon={Globe2}>
             <div className="flex flex-wrap gap-1.5">{lk?.sources?.length ? lk.sources.map((s) => <Badge key={s.id} variant="outline">{s.name}</Badge>) : <span className="text-sm text-muted-foreground">No sources yet</span>}</div>
-          </CardContent>
-        </Card>
+        </ChartCard>
       </div>
       {edit && (
         <Dialog open onOpenChange={(o) => !o && setEdit(null)}>

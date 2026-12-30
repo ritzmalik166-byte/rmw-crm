@@ -4,7 +4,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, Download, Palette, Sparkles, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { setUiVersion, useUiVersion } from '@/lib/useUiVersion';
+import { setUiVersion, useUiLevel } from '@/lib/useUiVersion';
+import { LATEST_UI } from '@/lib/uiVersion';
 import { useAuth } from '@/providers/AuthProvider';
 
 /**
@@ -12,15 +13,14 @@ import { useAuth } from '@/providers/AuthProvider';
  * work (loads each new screen's code and warms its data) with a genuine elapsed-time clock: progress on the left,
  * a preview of what each step brings on the right. Afterwards a short guided tour (skippable) shows what's new.
  */
-const TOUR_KEY = 'crm:tour2';
+const TOUR_KEY = 'crm:tour3';
 
 const FEATURES = [
-  'Deep-navy sidebar with clean white cards',
-  'One bright action blue across buttons and links',
-  'Calmer page background and softer shadows',
-  'Bigger, sharper brand logos',
-  'Leads split into Website / App and Meta cards',
-  'Tablet top strip and app-style phone layout',
+  'New look in RMW navy and gold',
+  'LIVE chip in the top bar: new leads slide in as they arrive',
+  'Live activity stream on the dashboard, no refresh needed',
+  'Dashboard charts you can filter by date, business, source and owner',
+  'A redesigned sign-in page',
 ];
 
 // Steps of the install. `preview` picks the picture shown on the right while the step runs.
@@ -35,8 +35,11 @@ const SCREENS = [
 
 // Guided tour after installing. `target` is spotlighted when it's on screen; otherwise the card sits in the middle.
 const TOUR = [
-  { href: '/crm/dashboard', title: 'Welcome to RMW CRM 2.0', text: 'A quick look at what changed. It takes under a minute, or skip it any time.' },
-  { href: '/crm/dashboard', target: 'aside', title: 'New sidebar', text: 'Deep-navy sidebar with bigger brand logos. Press Ctrl + B to collapse it to icons.' },
+  { href: '/crm/dashboard', title: 'Welcome to RMW CRM 3.0', text: 'A cleaner workspace with live updates. A quick tour takes under a minute, or skip it any time.' },
+  { href: '/crm/dashboard', target: '[data-live-chip]', title: 'You are live', text: 'This chip pulses while you are connected. When a lead arrives, its name slides in here instantly.' },
+  { href: '/crm/dashboard', target: '[data-filter-bar]', title: 'Charts and filters', text: 'Pick a date range, business, source or owner and the charts below update.' },
+  { href: '/crm/dashboard', target: '[data-live-feed]', title: 'Live activity', text: 'New leads, assignments, status changes and follow-ups stream in here the moment they happen. Click any row to open the lead.' },
+  { href: '/crm/dashboard', target: 'aside', title: 'Your menu', text: 'Type in “Find a page” to jump anywhere. The gold line marks where you are. Press Ctrl + B to collapse it to icons.' },
   { href: '/crm/dashboard', target: 'header', title: 'Top bar', text: 'Search any lead with Ctrl + K. The bell shows assignments and reminders.' },
   { href: '/crm/lead-hub', target: 'main', title: 'Leads hub', text: 'On phones and tablets, Leads opens two cards: Website / App and Meta. Each shows today, new and unassigned counts.' },
   { href: '/crm/leads', target: 'main', title: 'All Leads', text: 'Reload and Export now sit in the filter row, and the list refreshes by itself every 30 seconds.' },
@@ -256,7 +259,7 @@ function Tour({ onEnd }) {
 
 export function VersionUpdate() {
   const router = useRouter();
-  const ver = useUiVersion(); // null until read on the client, so nothing flashes on refresh
+  const ver = useUiLevel(); // 1, 2 or 3; null until read on the client, so nothing flashes on refresh
   const [phase, setPhase] = useState('idle'); // idle | installing | tour
   const [hidden, setHidden] = useState(false);
   const [done, setDone] = useState(0);
@@ -264,21 +267,25 @@ export function VersionUpdate() {
   const t0 = useRef(0);
   const stepStart = useRef(0);
   const [data, setData] = useState({});
+  const fromRef = useRef(1);
+  const from = fromRef.current;
   const { me } = useAuth();
 
   // A tour that was started but not finished or skipped resumes after a refresh.
-  useEffect(() => { if (ver === 2 && getTour() === 'pending') setPhase('tour'); }, [ver]);
+  const hasCrm = Boolean(me?.areas?.crm); // the tour walks CRM pages, so only users with the CRM area get it
+  useEffect(() => { if (hasCrm && ver === LATEST_UI && getTour() === 'pending') setPhase('tour'); }, [ver, hasCrm]);
 
   // Keep this browser and the account in step: installed on another browser -> switch here too (tour only if not
   // finished there); installed here before the account remembered it -> save it to the account.
   const saved = me?.user?.ui_version;
   useEffect(() => {
     if (!me?.user || ver === null) return;
-    if (saved === 2 && ver !== 2) {
-      if (!getTour()) setTour(me.user.ui_tour_done ? 'done' : 'pending');
-      setUiVersion(2);
-    } else if (saved !== 2 && ver === 2) {
-      api('/auth/me/ui', { method: 'PUT', body: { version: 2, tourDone: getTour() === 'done' } }).catch(() => {});
+    const acct = Number(saved) || 1;
+    if (acct > ver) {
+      if (acct === LATEST_UI && !getTour()) setTour(me.user.ui_tour_done ? 'done' : 'pending');
+      setUiVersion(acct);
+    } else if (ver > acct) {
+      api('/auth/me/ui', { method: 'PUT', body: { version: ver, tourDone: getTour() === 'done' } }).catch(() => {});
     }
   }, [saved, ver, me?.user]);
 
@@ -301,11 +308,13 @@ export function VersionUpdate() {
       api('/crm/leads?limit=6&page=1').then((leads) => setData((x) => ({ ...x, leads }))).catch(() => {}),
     ]) },
     ...SCREENS.map((s) => ({ name: `Installing ${s.title}`, preview: s.preview, run: () => router.prefetch(s.href) })),
+    { name: 'Connecting the live stream', preview: 'dashboard', run: () => fetch('/manifest.webmanifest', { cache: 'no-store' }).catch(() => {}) },
     { name: 'Loading fonts', preview: 'theme', run: () => document.fonts?.ready },
-    { name: 'Applying the 2.0 theme', preview: 'theme', run: () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) },
+    { name: 'Applying the 3.0 theme', preview: 'theme', run: () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) },
   ];
 
   async function install() {
+    fromRef.current = ver;
     t0.current = performance.now();
     setDone(0); setElapsed(0); setPhase('installing');
     for (let i = 0; i < steps.length; i += 1) {
@@ -316,10 +325,10 @@ export function VersionUpdate() {
       setDone(i + 1);
     }
     await new Promise((r) => setTimeout(r, 600)); // let "100%" register before switching
-    setTour('pending');
-    await api('/auth/me/ui', { method: 'PUT', body: { version: 2 } }).catch(() => {});
-    setUiVersion(2);
-    setPhase('tour');
+    setTour(hasCrm ? 'pending' : 'done');
+    await api('/auth/me/ui', { method: 'PUT', body: { version: LATEST_UI, tourDone: false } }).catch(() => {});
+    setUiVersion(LATEST_UI);
+    setPhase(hasCrm ? 'tour' : 'idle');
   }
 
   if (ver === null) return null;
@@ -339,14 +348,14 @@ export function VersionUpdate() {
           <div className="flex flex-col justify-center p-6 sm:p-10 lg:p-14">
             <div className="flex items-center gap-3">
               <img src="/rmw-mark.png" alt="" className="h-10 w-10 rounded-lg object-contain" />
-              <div><p className="text-[15px] font-semibold text-slate-900">RMW CRM 2.0</p><p className="text-[12px] text-slate-500">Updating from 1.0</p></div>
+              <div><p className="text-[15px] font-semibold text-slate-900">RMW CRM 3.0</p><p className="text-[12px] text-slate-500">Updating from {from}.0</p></div>
             </div>
             <div className="mt-6 flex items-baseline justify-between">
               <p className="text-[13px] font-medium text-slate-700">{finished ? 'Update complete' : `${cur.name}…`}</p>
               <p className="font-mono text-[13px] tabular-nums text-slate-500">{pct}%</p>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-blue-600 transition-[width] duration-300 ease-linear"
+              <div className="h-full rounded-full bg-zinc-900 transition-[width] duration-300 ease-linear"
                 style={{ width: `${pct}%`, backgroundImage: finished ? 'none' : 'linear-gradient(45deg,rgb(255 255 255/.18) 25%,transparent 25%,transparent 50%,rgb(255 255 255/.18) 50%,rgb(255 255 255/.18) 75%,transparent 75%)', backgroundSize: '24px 24px', animation: 'vu-stripe 1s linear infinite' }} />
             </div>
             <ol className="mt-5 space-y-2 text-[13px]">
@@ -378,22 +387,22 @@ export function VersionUpdate() {
     );
   }
 
-  if (ver === 2 || hidden) return null;
+  if (ver >= LATEST_UI || hidden) return null;
 
   return (
     <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+76px)] z-[90] mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl lg:bottom-6 lg:right-6 lg:left-auto lg:mx-0">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600"><Sparkles className="h-[18px] w-[18px]" /></span>
-          <div><p className="text-[14px] font-semibold text-slate-900">Update available: 2.0</p><p className="text-[12px] text-slate-500">You're on 1.0 · new look and theme</p></div>
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-white"><Sparkles className="h-[18px] w-[18px]" /></span>
+          <div><p className="text-[14px] font-semibold text-slate-900">Update available: 3.0</p><p className="text-[12px] text-slate-500">You're on {ver}.0 · new look + live updates</p></div>
         </div>
         <button type="button" aria-label="Later" className="rounded p-1 text-slate-400 hover:text-slate-700" onClick={() => setHidden(true)}><X className="h-4 w-4" /></button>
       </div>
       <ul className="mt-3 space-y-1.5 text-[12.5px] text-slate-700">
-        {FEATURES.map((f) => <li key={f} className="flex gap-2"><Palette className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-500" />{f}</li>)}
+        {FEATURES.map((f) => <li key={f} className="flex gap-2"><Palette className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />{f}</li>)}
       </ul>
       <div className="mt-4 flex gap-2">
-        <Button className="flex-1" onClick={install}><Download />Install update</Button>
+        <Button className="flex-1 bg-zinc-900 text-white hover:bg-zinc-800" onClick={install}><Download />Install 3.0</Button>
         <Button variant="outline" onClick={() => setHidden(true)}>Later</Button>
       </div>
     </div>

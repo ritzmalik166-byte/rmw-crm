@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tansta
 import { toast } from 'sonner';
 import { KeyRound, RotateCcw, CheckCircle2, AlertTriangle, CircleSlash, Copy } from 'lucide-react';
 import { api, apiMessage } from '@/lib/api';
+import { useAreaBusy } from '@/lib/useAreaBusy';
 import { formatDateTime, timeAgo, toQuery } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
@@ -44,6 +45,7 @@ export function IntegrationsPanel({ canManage = false }) {
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin', 'integrations'], queryFn: () => api('/admin/integrations'), refetchInterval: 30_000 });
   const [evFilter, setEvFilter] = useState({ websiteId: '', status: '', page: 1 });
   const events = useQuery({ queryKey: ['admin', 'integration-events', evFilter], queryFn: () => api(`/admin/integrations/events${toQuery({ ...evFilter, limit: 20 })}`), placeholderData: keepPreviousData });
+  const busy = useAreaBusy(events.isPlaceholderData);
   const [rotate, setRotate] = useState(null);
   const [newKey, setNewKey] = useState(null);
 
@@ -103,7 +105,7 @@ export function IntegrationsPanel({ canManage = false }) {
         </div>
       )}
 
-      <Card className="mt-6 overflow-hidden">
+      <Card className={`mt-6 overflow-hidden ${busy}`}>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle>Recent deliveries</CardTitle>
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">

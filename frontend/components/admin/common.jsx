@@ -64,4 +64,4 @@ export function MultiCheck({ options, value, onChange, render, max = 10, title =
   );
 }
 
-export const WEBSITE_COLORS = { MPF: '#2a78d6', RMW: '#eb6834', CT: '#1baf7a' };
+export const WEBSITE_COLORS = { MPF: '#2a78d6', RMW: '#eb6834', CT: '#1baf7a', CTMPL: '#6a4ce2' };

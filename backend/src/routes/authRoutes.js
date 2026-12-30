@@ -17,8 +17,25 @@ r.post('/otp/verify', limiters.otpVerify, validate(s.otpVerify), h(c.verifyOtp))
 r.post('/device/verify', limiters.otpVerify, validate(s.otpVerify), h(c.verifyOtp)); // alias: new-device verification
 r.post('/forgot-password', limiters.forgot, validate(s.forgot), h(c.forgot));
 r.post('/reset-password', limiters.forgot, validate(s.reset), h(c.reset));
+r.get('/challenge', h(c.pendingChallenge));
+r.get('/social-signup', h(c.socialSignupPending));
+r.post('/social-signup', limiters.register, validate(s.socialSignup), h(c.socialSignup));
+r.post('/firebase', limiters.sso, validate(s.firebaseLogin), h(c.firebaseLogin));
+r.get('/sso/:provider/start', limiters.sso, h(c.ssoStart));
+r.get('/sso/:provider/callback', limiters.sso, h(c.ssoCallback));
+r.post('/qr/start', limiters.qrStart, h(c.qrStart));
+r.post('/qr/poll', h(c.qrPoll));
+r.post('/passkey/login-options', limiters.sso, h(c.passkeyLoginOptions));
+r.post('/passkey/login', limiters.sso, validate(s.passkey), h(c.passkeyLogin));
 
 r.use(authenticate);
+r.post('/qr/info', limiters.qrDecide, validate(s.qrInfo), h(c.qrInfo));
+r.post('/qr/decide', limiters.qrDecide, validate(s.qrDecide), h(c.qrDecide));
+r.get('/passkeys', h(c.passkeys));
+r.delete('/passkeys/:id', h(c.removePasskey));
+r.post('/passkey/register-options', limiters.qrDecide, h(c.passkeyRegisterOptions));
+r.post('/passkey/register', limiters.qrDecide, validate(s.passkey), h(c.passkeyRegister));
+r.post('/passkey/approve-options', limiters.qrDecide, h(c.passkeyApproveOptions));
 r.get('/me', h(c.me));
 r.patch('/me', validate(s.profile), h(c.updateProfile));
 r.put('/me/ui', validate(s.uiPrefs), h(c.updateUi));

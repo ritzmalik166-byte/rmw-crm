@@ -35,7 +35,7 @@ export const Tabs = React.forwardRef(({ className, ...props }, ref) => (
 ));
 Tabs.displayName = 'Tabs';
 export const TabsList = React.forwardRef(({ className, ...props }, ref) => (
-  <TabsPrimitive.List ref={ref} className={cn('inline-flex h-12 max-w-full items-center lg:h-10 justify-start gap-0.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border border-slate-200/80 bg-white p-1 text-slate-500 shadow-[0_1px_2px_rgba(16,24,40,0.04)]', className)} {...props} />
+  <TabsPrimitive.List ref={ref} className={cn('ui-tabs inline-flex h-12 max-w-full items-center lg:h-10 justify-start gap-0.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border border-slate-200/80 bg-white p-1 text-slate-500 shadow-[0_1px_2px_rgba(16,24,40,0.04)]', className)} {...props} />
 ));
 TabsList.displayName = 'TabsList';
 export const TabsTrigger = React.forwardRef(({ className, ...props }, ref) => (

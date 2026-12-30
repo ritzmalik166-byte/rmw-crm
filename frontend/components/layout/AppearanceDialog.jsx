@@ -4,7 +4,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/controls';
 import { cn } from '@/lib/utils';
-import { ACCENTS, usePrefs, setPrefs, resetPrefs } from '@/lib/preferences';
+import { useUiLevel } from '@/lib/useUiVersion';
+import { ACCENTS, SIDEBARS, usePrefs, setPrefs, resetPrefs } from '@/lib/preferences';
 
 function Segmented({ value, options, onChange, label }) {
   return (
@@ -31,6 +32,7 @@ function Row({ title, hint, children }) {
 /** "Appearance" (user menu): personal display settings, saved in this browser only. */
 export function AppearanceDialog({ open, onOpenChange }) {
   const p = usePrefs();
+  const v3 = useUiLevel() >= 3;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
@@ -50,6 +52,19 @@ export function AppearanceDialog({ open, onOpenChange }) {
               ))}
             </div>
           </Row>
+          {v3 && (
+            <Row title="Sidebar colour" hint="Background of the left menu">
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(SIDEBARS).map(([k, s]) => (
+                  <button key={k} type="button" title={s.label} aria-label={`${s.label} sidebar`} aria-pressed={p.sidebar === k} onClick={() => setPrefs({ sidebar: k })}
+                    className={cn('flex h-7 w-7 items-center justify-center rounded-full ring-offset-2 transition', p.sidebar === k && 'ring-2 ring-slate-400')}
+                    style={{ background: `hsl(${s.color})` }}>
+                    {p.sidebar === k && <Check className="h-3.5 w-3.5 text-white" />}
+                  </button>
+                ))}
+              </div>
+            </Row>
+          )}
           <Row title="Density" hint="Compact fits more leads on screen">
             <Segmented label="Density" value={p.density} onChange={(v) => setPrefs({ density: v })} options={[['comfortable', 'Comfortable'], ['compact', 'Compact']]} />
           </Row>

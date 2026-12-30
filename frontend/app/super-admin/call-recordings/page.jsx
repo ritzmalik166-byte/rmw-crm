@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Clock, FileText, FlaskConical, Headphones, Phone, Search, ThumbsUp, Users } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAreaBusy } from '@/lib/useAreaBusy';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -226,11 +227,13 @@ export default function CallRecordingsPage() {
   if (outcome) params.set('outcome', outcome);
   if (website) params.set('website', website);
 
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['super-admin', 'call-recordings', page, q, outcome, website],
     queryFn: () => api(`/super-admin/ai-call-recordings?${params}`),
     placeholderData: keepPreviousData,
   });
+  const busy = useAreaBusy(isPlaceholderData);
+
 
   const websites = useMemo(() => {
     // Always show the four websites, even if the API sent no counts (e.g. an older backend still running).
@@ -331,7 +334,7 @@ export default function CallRecordingsPage() {
               {OUTCOMES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </Select>
           </div>
-          <div className={cn('flex-1 overflow-y-auto p-2 transition-opacity', isFetching && 'opacity-70')}>
+          <div className={cn('flex-1 overflow-y-auto p-2', busy)}>
             {isLoading ? (
               <div className="space-y-2 p-1">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}</div>
             ) : !calls.length ? (

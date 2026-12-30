@@ -1,5 +1,6 @@
 'use client';
-import { useUiVersion } from '@/lib/useUiVersion';
+import { useUiVersion, useUiLevel } from '@/lib/useUiVersion';
+import { LiveBridge, LiveChip } from '@/components/live/Live';
 import { LegacyAreaShell } from '@/components/legacy/AppShell';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -17,6 +18,7 @@ import { api } from '@/lib/api';
 import { cn, timeAgo } from '@/lib/utils';
 import { useNewBadges, clearNew } from '@/lib/newLeadBadges';
 import { Button } from '@/components/ui/button';
+import { ProfileMenu } from '@/components/layout/ProfileMenu';
 import { AppearanceDialog } from '@/components/layout/AppearanceDialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/controls';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -52,11 +54,13 @@ function LogoutDialog({ open, onOpenChange }) {
 /** Brand block at the top of the sidebar. The mark sits on a white tile so its navy strokes stay visible. */
 function Brand({ href, collapsed = false }) {
   return (
-    <Link href={href} title={collapsed ? 'RMW CRM' : undefined} className={cn('flex items-center gap-3 pb-5 pt-6 [@media(max-height:760px)]:pb-3 [@media(max-height:760px)]:pt-4', collapsed ? 'justify-center px-0' : 'px-5')}>
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center">
+    <Link href={href} title={collapsed ? 'RMW CRM' : undefined} data-collapsed={collapsed || undefined} className={cn('brand-link flex items-center gap-3 pb-5 pt-6 [@media(max-height:760px)]:pb-3 [@media(max-height:760px)]:pt-4', collapsed ? 'justify-center px-0' : 'px-5')}>
+      {/* 3.0: full logo on white. 2.0 and the collapsed rail: the R mark. */}
+      {!collapsed && <img src="/rmw-crm-logo.png" alt="RMW CRM · Ritz Media World" className="brand-wordmark hidden h-10 w-auto object-contain" />}
+      <span className={cn('brand-mark flex h-12 w-12 shrink-0 items-center justify-center', collapsed && '!flex')}>
         <img src="/rmw-mark.png" alt="Ritz Media World" className="h-full w-full object-contain drop-shadow-[0_4px_10px_rgb(0_0_0/0.35)]" />
       </span>
-      <span className={cn('whitespace-nowrap leading-tight', collapsed && 'hidden')}>
+      <span className={cn('brand-text whitespace-nowrap leading-tight', collapsed && 'hidden')}>
         <span className="block text-[15px] font-semibold tracking-tight text-white">RMW CRM</span>
         <span className="block text-[11.5px] text-white/55">Lead Management</span>
       </span>
@@ -341,6 +345,7 @@ function Shell({ area, nav, children }) {
   const myWebsites = new Set((me?.websites || []).map((w) => w.code));
   const show = (i) => !i.hidden && (!i.perm || can(i.perm)) && (!i.website || myWebsites.has(i.website));
   const { connected } = useSocket();
+  const level = useUiLevel(); // 3 = the 3.0 theme with live features
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -430,16 +435,34 @@ function Shell({ area, nav, children }) {
     }));
   }, [pathname, nav, badges]);
 
+  // 3.0: type to narrow the menu ("Find a page"). Enter opens the first match.
+  const [menuQ, setMenuQ] = useState('');
+  const term = level >= 3 ? menuQ.trim().toLowerCase() : '';
+  const inMenu = (i) => show(i) && (!term || i.label.toLowerCase().includes(term));
+  const openFirst = (e) => {
+    e.preventDefault();
+    const first = term && nav.flatMap((g) => g.items).find(inMenu);
+    if (first) { navigate(first.href)(); setMenuQ(''); router.push(first.href); }
+  };
+
   const renderSidebar = (rail) => (
     <nav className="flex h-full flex-col" aria-label="Sections">
       <div data-sidebar-scroll className={cn('flex-1 overflow-y-auto overscroll-contain pb-3 pt-1', rail ? 'px-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin]')}>
-        {nav.filter((g) => g.items.some((i) => show(i))).map((group, gi) => (
+        {level >= 3 && !rail && (
+          <form onSubmit={openFirst} role="search" className="relative mb-2">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+            <input value={menuQ} onChange={(e) => setMenuQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setMenuQ(''); }} placeholder="Find a page" aria-label="Find a page in the menu"
+              className="side-search h-9 w-full rounded-lg border bg-transparent pl-9 pr-3 text-[13px] text-white outline-none placeholder:text-white/45" />
+          </form>
+        )}
+        {term && !nav.some((g) => g.items.some(inMenu)) && <p className="px-3 py-3 text-[12.5px] text-white/50">No page called &ldquo;{menuQ.trim()}&rdquo;.</p>}
+        {nav.filter((g) => g.items.some((i) => (rail ? show(i) : inMenu(i)))).map((group, gi) => (
           <div key={group.title || 'main'} className="mb-1">
             {group.title && (rail
               ? gi > 0 && <div className="mx-2 my-3 h-px bg-white/10" aria-hidden />
               : <p className="px-3 pb-1.5 pt-4 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/40">{group.title}</p>)}
             <ul className="space-y-0.5">
-              {group.items.filter((i) => show(i)).map((item) => {
+              {group.items.filter((i) => (rail ? show(i) : inMenu(i))).map((item) => {
                 const active = item.exact ? pathname === item.href : (pathname === item.href || (item.href !== home && pathname.startsWith(`${item.href}/`)));
                 const isNew = Boolean(item.badgeKey && badges[item.badgeKey]) && !active;
                 const count = item.countKey ? counts[item.countKey] : 0;
@@ -509,12 +532,12 @@ function Shell({ area, nav, children }) {
   const parentOf = (p) => (p.startsWith('/crm/pipeline/') ? '/crm/lead-hub/website'
     : p.startsWith('/crm/lead-hub/') || p.startsWith('/crm/meta') || p.startsWith('/crm/leads') || p.startsWith('/crm/client-leads') ? '/crm/lead-hub' : home);
   const goBack = () => { if (window.history.length > 1) router.back(); else router.push(parentOf(pathname)); };
+  const navItem = [...visibleItems].sort((a, b) => b.href.length - a.href.length).find((i) => pathname === i.href || (!i.exact && pathname.startsWith(`${i.href}/`)));
   const pageTitle = /\/leads\/\d+/.test(pathname) ? 'Lead details' : pathname === '/crm/lead-hub' ? 'Leads' : pathname === '/crm/lead-hub/website' ? 'Website / App'
-    : [...visibleItems].sort((a, b) => b.href.length - a.href.length)
-      .find((i) => pathname === i.href || (!i.exact && pathname.startsWith(`${i.href}/`)))?.label || areaLabel;
+    : navItem?.label || areaLabel;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" data-nav-title={navItem ? '' : undefined}>
       {/* Desktop sidebar */}
       <aside ref={asideRef} className={cn('fixed inset-y-0 left-0 z-30 hidden flex-col overflow-hidden overscroll-contain bg-[hsl(var(--sidebar))] transition-[width] duration-300 ease-out lg:flex', collapsed ? 'w-[76px]' : SIDEBAR_W)}>
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(420px_260px_at_0%_100%,hsl(221_83%_53%/0.14),transparent_70%)]" />
@@ -563,6 +586,7 @@ function Shell({ area, nav, children }) {
       )}
 
       <ActivityLoader navigating={Boolean(pendingHref)} />
+      {level >= 3 && <LiveBridge />}
       {area === 'crm' && <AckReminder />}
       <div className={cn('min-w-0 transition-[padding] duration-300 ease-out', collapsed ? 'lg:pl-[76px]' : CONTENT_PAD)}>
         <header className={cn('crm-topbar sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] transition-[background-color,border-color,box-shadow] duration-300',
@@ -587,9 +611,11 @@ function Shell({ area, nav, children }) {
               {collapsed ? <PanelLeftOpen className="h-[20px] w-[20px]" strokeWidth={1.9} /> : <PanelLeftClose className="h-[20px] w-[20px]" strokeWidth={1.9} />}
             </button>
 
+            {level >= 3 && <p className="hidden min-w-0 flex-1 truncate text-[17px] font-semibold text-slate-900 lg:block">{pageTitle}</p>}
             {me?.areas?.crm && <SearchBox onNavigate={(href) => href !== pathname && setPendingHref(href)} />}
 
-            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            <div className={cn('flex shrink-0 items-center gap-1 sm:gap-2', level >= 3 ? 'ml-auto lg:ml-0' : 'ml-auto')}>
+              {level >= 3 && me?.areas?.crm && <LiveChip />}
               {me?.areas?.crm && <MobileSearch onNavigate={(href) => href !== pathname && setPendingHref(href)} />}
               <button type="button" onClick={() => setAppearanceOpen(true)} aria-label="Appearance" title="Appearance"
                 className="hidden h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-[0_1px_2px_rgb(16_24_40/0.06)] sm:flex">
@@ -618,6 +644,10 @@ function Shell({ area, nav, children }) {
                     <ChevronDown className="hidden h-4 w-4 text-slate-400 transition-transform lg:block [[data-state=open]>&]:rotate-180" />
                   </button>
                 </DropdownMenuTrigger>
+                {level >= 3 ? (
+                  <ProfileMenu me={me} role={roleLabel(me)} connected={connected} version={APP_VERSION} unseenUpdate={unseenUpdate} navigate={navigate}
+                    onAppearance={() => setAppearanceOpen(true)} onWhatsNew={openWhatsNew} onLogout={() => setLogoutOpen(true)} />
+                ) : (
                 <DropdownMenuContent align="end" sideOffset={8} onCloseAutoFocus={(e) => e.preventDefault()} className="w-[300px] max-w-[calc(100vw-24px)] p-0">
                   {/* Identity card */}
                   <div className="relative overflow-hidden">
@@ -673,6 +703,7 @@ function Shell({ area, nav, children }) {
                     </DropdownMenuItem>
                   </div>
                 </DropdownMenuContent>
+                )}
               </DropdownMenu>
             </div>
           </div>
@@ -729,7 +760,14 @@ function AreaShellV2({ area, nav, children }) {
     if (!loading && !me && !loggingOut) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [loading, me, loggingOut, router, pathname]);
   if (loggingOut && !me) {
-    return <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" />Logging out…</div>;
+    return (
+      <div role="status" className="flex min-h-[calc(100dvh/var(--zoom,1))] flex-col items-center justify-center p-6 text-center">
+        <img src="/rmw-crm-logo.png" alt="RMW CRM · Ritz Media World" className="h-12 w-auto object-contain" />
+        <Loader2 className="mt-7 h-6 w-6 animate-spin text-primary" />
+        <p className="mt-3 text-[15px] font-semibold text-slate-900">Signing you out…</p>
+        <p className="mt-1 text-[13px] text-slate-500">Taking you back to the sign-in page.</p>
+      </div>
+    );
   }
   if (loading || !me) return <ShellSkeleton path={pathname} />;
   if (!me.areas?.[area]) {
@@ -749,5 +787,5 @@ function AreaShellV2({ area, nav, children }) {
 export function AreaShell(props) {
   const v = useUiVersion(); // account choice first, then this browser (lib/useUiVersion)
   if (v === null) return null;
-  return <>{v === 2 ? <AreaShellV2 {...props} /> : <LegacyAreaShell {...props} />}{props.area === 'crm' && <VersionUpdate />}</>;
+  return <>{v === 2 ? <AreaShellV2 {...props} /> : <LegacyAreaShell {...props} />}<VersionUpdate /></>;
 }

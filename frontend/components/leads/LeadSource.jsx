@@ -1,5 +1,6 @@
-import { Globe2, Handshake, Instagram } from 'lucide-react';
+import { Globe2, Handshake } from 'lucide-react';
 import { MetaMark } from '@/components/integrations/MetaLogo';
+import { InstagramLogo } from '@/components/integrations/BrandLogos';
 import { WEBSITE_LOGOS } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +30,7 @@ export function LeadSourceChip({ lead: l, className }) {
   let icon; let primary; let secondary;
   if (ch === 'meta') {
     icon = isInstagram(l)
-      ? <span className="flex h-4 w-4 items-center justify-center rounded bg-gradient-to-br from-[#f9ce34] via-[#ee2a7b] to-[#6228d7]"><Instagram className="h-2.5 w-2.5 text-white" /></span>
+      ? <InstagramLogo className="h-4 w-4" />
       : <MetaMark className="h-4 w-4" />;
     primary = isInstagram(l) ? 'Instagram' : 'Meta';
     secondary = l?.page_name || (l?.page_id ? `Page ${l.page_id}` : null);

@@ -9,6 +9,7 @@ import { useSocket } from '@/providers/SocketProvider';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { PersonCell } from './panels';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { EmptyState, ErrorState, PageHeader, TableSkeleton, StatCard } from '@/components/ui/feedback';
 
@@ -148,10 +149,7 @@ export function LiveUsers() {
               return (
                 <li key={r.id} className={cn('space-y-2 p-3', r.status === 'offline' && 'opacity-70')}>
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="font-medium [overflow-wrap:anywhere]">{r.fullName}</div>
-                      <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{r.email}</div>
-                    </div>
+                    <PersonCell name={r.fullName} sub={r.email} src={r.avatar} />
                     <div className="shrink-0"><StatusCell row={r} /></div>
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -179,12 +177,10 @@ export function LiveUsers() {
                 return (
                   <TableRow key={r.id} className={cn(r.status === 'offline' && 'opacity-70')}>
                     <TableCell>
-                      <div className="font-medium">{r.fullName}</div>
-                      <div className="text-xs text-muted-foreground">{r.email}</div>
-                      <div className="mt-1 flex flex-wrap gap-1">
+                      <PersonCell name={r.fullName} sub={r.email} src={r.avatar}><div className="mt-1 flex flex-wrap gap-1">
                         {(r.roles.length ? r.roles : ['USER']).map((c) => <Badge key={c} variant="outline">{roleLabel(c)}</Badge>)}
                         {r.accountStatus !== 'ACTIVE' && <Badge variant="outline">{r.accountStatus.toLowerCase().replace(/_/g, ' ')}</Badge>}
-                      </div>
+                      </div></PersonCell>
                     </TableCell>
                     <TableCell><StatusCell row={r} /></TableCell>
                     <TableCell className="text-sm">

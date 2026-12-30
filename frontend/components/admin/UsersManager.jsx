@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tansta
 import { toast } from 'sonner';
 import { Plus, Search, Pencil, Ban, CheckCircle2, LogOut, ShieldOff, ShieldCheck, Copy, Share2, Eye, EyeOff, Wand2, MessageCircle, Mail, Check } from 'lucide-react';
 import { api, apiMessage } from '@/lib/api';
+import { useAreaBusy } from '@/lib/useAreaBusy';
 import { useAuth } from '@/providers/AuthProvider';
 import { useDebounced } from '@/lib/hooks';
 import { timeAgo, toQuery } from '@/lib/utils';
@@ -240,7 +241,8 @@ export function UsersManager({ superAdmin = false }) {
   const [blocking, setBlocking] = useState(null);
   const iAmOwner = me?.roles?.includes('OWNER');
   const q = { search: debounced, ...filters, page, limit: 25 };
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin', 'users', q], queryFn: () => api(`/admin/users${toQuery(q)}`), placeholderData: keepPreviousData });
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useQuery({ queryKey: ['admin', 'users', q], queryFn: () => api(`/admin/users${toQuery(q)}`), placeholderData: keepPreviousData });
+  const busy = useAreaBusy(isPlaceholderData);
 
   const setStatus = useMutation({
     mutationFn: ({ id, status, reason }) => api(`/admin/users/${id}/status`, { method: 'POST', body: { status, reason } }),
@@ -288,7 +290,7 @@ export function UsersManager({ superAdmin = false }) {
           <option value="">All websites</option>{org.websites.map((w) => <option key={w.id} value={w.id}>{w.code}</option>)}
         </Select>
       </Card>
-      <Card className="overflow-hidden">
+      <Card className={`overflow-hidden ${busy}`}>
         {isLoading ? <TableSkeleton cols={6} /> : isError ? <ErrorState error={error} onRetry={refetch} /> : !data.rows.length ? <EmptyState title="No users found" /> : (
           <>
           <ul className="divide-y md:hidden">

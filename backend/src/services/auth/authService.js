@@ -3,6 +3,7 @@ import { env } from '../../config/env.js';
 import { transaction, query } from '../../config/db.js';
 import { userRepo } from '../../repositories/userRepo.js';
 import { sessionRepo, deviceRepo, challengeRepo, resetTokenRepo, otpRepo } from '../../repositories/authRepo.js';
+import { passkeyRepo } from '../../repositories/passkeyRepo.js';
 import { otpService } from './otpService.js';
 import { cookies } from './cookies.js';
 import { audit } from '../auditService.js';
@@ -28,14 +29,14 @@ const STATUS_MESSAGES = {
   BLOCKED: 'Your account has been blocked. Contact the system owner.',
 };
 
-function assertActive(user) {
+export function assertActive(user) {
   if (user.status !== 'ACTIVE') {
     throw new AppError(STATUS_MESSAGES[user.status] || 'Account is not active', { status: 403, errorCode: `ACCOUNT_${user.status}` });
   }
 }
 
 /** Returns the raw device token from the cookie, creating and setting one if absent. */
-function ensureDeviceToken(req, res) {
+export function ensureDeviceToken(req, res) {
   let token = cookies.read(req, env.DEVICE_COOKIE_NAME);
   if (!token || token.length < 32 || token.length > 128) {
     token = randomToken(32);
@@ -50,7 +51,7 @@ async function isTrustedDevice(userId, deviceHash) {
 }
 
 /** How many devices this user may be signed in on at once: per-user override, else the plan limit. */
-async function sessionLimitFor(user) {
+export async function sessionLimitFor(user) {
   if (user.session_limit) return user.session_limit;
   const limit = await settingsService.get((await isUserPro(user)) ? 'auth.max_sessions_pro' : 'auth.max_sessions_free');
   return Math.max(1, Number(limit) || 1);
@@ -83,7 +84,7 @@ async function enforceSessionLimit(req, user, deviceId, newDeviceLabel) {
   };
 }
 
-async function createSession(req, res, { user, deviceHash, authMethod, otpVerified, trustDays = 0 }) {
+export async function createSession(req, res, { user, deviceHash, authMethod, otpVerified, trustDays = 0 }) {
   const info = describeRequestDevice(req);
   const device = await deviceRepo.upsert({ userId: user.id, deviceHash, deviceName: info.deviceName, browser: info.browser, os: info.os, ip: clientIp(req) });
   if (trustDays > 0) {
@@ -106,28 +107,48 @@ async function createSession(req, res, { user, deviceHash, authMethod, otpVerifi
   return { sessionId, ...sessionInfo };
 }
 
-async function startChallenge(req, res, { user, purpose, deviceHash }) {
+async function startChallenge(req, res, { user, purpose, deviceHash, method = null }) {
   const token = randomToken(32);
   const challengeId = await challengeRepo.create({
     userId: user.id, purpose, tokenHash: sha256(token), deviceHash, ip: clientIp(req), expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS),
   });
+  // Social sign-in: remember the provider so the session records it after the OTP.
+  if (method) await query('UPDATE auth_challenges SET target = ? WHERE id = ?', [`SSO:${method}`, challengeId]);
   cookies.setChallenge(res, token);
   const sent = await otpService.issue({ challengeId, userId: user.id, mobile: user.mobile, purpose, ip: clientIp(req) });
   await audit('OTP_REQUESTED', { actorId: user.id, entityType: 'user', entityId: user.id, req, meta: { purpose } });
   return { challengeId, ...sent };
 }
 
+/**
+ * After the first factor (password or a verified Google / Microsoft / LinkedIn account): a trusted device is signed in,
+ * any other device must also enter the OTP sent to the registered mobile.
+ */
+export async function completeFirstFactor(req, res, { user, method }) {
+  assertActive(user);
+  const deviceHash = sha256(ensureDeviceToken(req, res));
+  if (await isTrustedDevice(user.id, deviceHash)) {
+    const { limit, displaced } = await createSession(req, res, { user, deviceHash, authMethod: method, otpVerified: false });
+    return { requiresOtp: false, sessionLimit: limit, displacedSessions: displaced };
+  }
+  await audit('NEW_DEVICE_DETECTED', { actorId: user.id, entityType: 'user', entityId: user.id, req, meta: describeRequestDevice(req) });
+  const sent = await startChallenge(req, res, { user, purpose: 'NEW_DEVICE', deviceHash, method: method === 'PASSWORD' ? null : method });
+  return { requiresOtp: true, reason: 'NEW_DEVICE', maskedMobile: maskMobile(user.mobile), expiresIn: sent.expiresIn, resendIn: sent.resendIn };
+}
+
 export const authService = {
   async registerRequest(req, data) {
     const existing = await userRepo.existsEmailOrMobile(data.email, data.mobile);
     if (existing) throw conflict('An account with this email or mobile already exists', 'ACCOUNT_EXISTS');
-    const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+    // Social sign-up has no password: store an unguessable one. "Forgot password" can set a real one later.
+    const passwordHash = await bcrypt.hash(data.password || randomToken(48), BCRYPT_ROUNDS);
     const { userId, requestId } = await transaction(async (conn) => {
       const id = await userRepo.create({ fullName: data.fullName, email: data.email, mobile: data.mobile, avatar: data.avatar, passwordHash, departmentId: data.departmentId || null }, conn);
       const [r] = await conn.query(
         'INSERT INTO user_registration_requests (user_id, requested_department_id, requested_team_id, requested_website_ids, notes) VALUES (?, ?, ?, ?, ?)',
         [id, data.departmentId || null, data.teamId || null, JSON.stringify(data.websiteIds || []), data.notes || null],
       );
+      if (data.identity) await conn.query('INSERT INTO user_identities (user_id, provider, subject, email) VALUES (?, ?, ?, ?)', [id, data.identity.provider, data.identity.subject, data.email]);
       return { userId: id, requestId: r.insertId };
     });
     await audit('ACCOUNT_REQUESTED', { actorId: userId, entityType: 'registration_request', entityId: requestId, req });
@@ -151,15 +172,15 @@ export const authService = {
       await audit('LOGIN_FAILED', { actorId: user.id, req, meta: { method: 'PASSWORD', reason: `status_${user.status}` } });
       assertActive(user);
     }
-    const deviceToken = ensureDeviceToken(req, res);
-    const deviceHash = sha256(deviceToken);
-    if (await isTrustedDevice(user.id, deviceHash)) {
-      const { limit, displaced } = await createSession(req, res, { user, deviceHash, authMethod: 'PASSWORD', otpVerified: false });
-      return { requiresOtp: false, sessionLimit: limit, displacedSessions: displaced };
-    }
-    await audit('NEW_DEVICE_DETECTED', { actorId: user.id, entityType: 'user', entityId: user.id, req, meta: describeRequestDevice(req) });
-    const sent = await startChallenge(req, res, { user, purpose: 'NEW_DEVICE', deviceHash });
-    return { requiresOtp: true, reason: 'NEW_DEVICE', maskedMobile: maskMobile(user.mobile), expiresIn: sent.expiresIn, resendIn: sent.resendIn };
+    return completeFirstFactor(req, res, { user, method: 'PASSWORD' });
+  },
+
+  /** The OTP step waiting in this browser, so the sign-in page can show it after returning from Google / Microsoft / LinkedIn. */
+  async pendingChallenge(req) {
+    const c = await challengeRepo.findActive(sha256(cookies.read(req, env.CHALLENGE_COOKIE_NAME) || ''));
+    if (!c || c.purpose !== 'NEW_DEVICE') return null;
+    const user = await userRepo.findAuthById(c.user_id);
+    return { requiresOtp: true, reason: c.purpose, maskedMobile: maskMobile(user.mobile), resendIn: env.OTP_RESEND_COOLDOWN_SECONDS };
   },
 
   /** Mobile OTP login, step 1. Always answers the same way, so registered numbers cannot be discovered. */
@@ -216,7 +237,7 @@ export const authService = {
     }
     const deviceHash = challenge.device_hash || sha256(ensureDeviceToken(req, res));
     const { limit, displaced } = await createSession(req, res, {
-      user, deviceHash, authMethod: challenge.purpose === 'NEW_DEVICE' ? 'PASSWORD_OTP' : 'OTP', otpVerified: true, trustDays: days,
+      user, deviceHash, authMethod: challenge.target?.startsWith('SSO:') ? challenge.target.slice(4) : challenge.purpose === 'NEW_DEVICE' ? 'PASSWORD_OTP' : 'OTP', otpVerified: true, trustDays: days,
     });
     return { trusted: days > 0, trustedDays: days, sessionLimit: limit, displacedSessions: displaced };
   },
@@ -290,6 +311,7 @@ export const authService = {
       await conn.query("UPDATE sessions SET revoked_at = NOW(3), revoked_reason = 'PASSWORD_RESET' WHERE user_id = ? AND revoked_at IS NULL", [row.user_id]);
       await conn.query('UPDATE user_devices SET is_trusted = 0, trusted_until = NULL WHERE user_id = ?', [row.user_id]);
     });
+    await passkeyRepo.removeAllForUser(row.user_id); // a reset closes every other way in
     await audit('PASSWORD_RESET', { actorId: row.user_id, entityType: 'user', entityId: row.user_id, req, meta: { stage: 'completed' } });
   },
 

@@ -1,3 +1,4 @@
+import { Megaphone } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -9,7 +10,7 @@ const pct = (a, b) => (b ? `${((a / b) * 100).toFixed(1)}%` : '—');
 export function CampaignPerformance({ rows, spendAvailable, onSelect, selectedId }) {
   return (
     <Card className="overflow-hidden">
-      <CardHeader><CardTitle>Campaign performance</CardTitle></CardHeader>
+      <CardHeader><CardTitle><Megaphone className="h-4 w-4" />Campaign performance</CardTitle></CardHeader>
       {!rows?.length ? <EmptyState title="No campaigns in this period" /> : (
         <>
         <ul className="divide-y md:hidden">

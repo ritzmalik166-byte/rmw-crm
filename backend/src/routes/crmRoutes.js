@@ -1,3 +1,4 @@
+import { sendClientLogo } from '../services/clientLogos.js';
 import { Router } from 'express';
 import { crmController as c } from '../controllers/crmController.js';
 import { authenticate, requireArea, requirePermission, requireAnyPermission } from '../middleware/auth.js';
@@ -13,6 +14,7 @@ r.use(authenticate, requireArea('crm'));
 r.get('/dashboard', h(c.dashboard));
 r.get('/lookups', h(c.lookups));
 r.get('/pipelines', requirePermission('lead.view'), h(c.pipelines));
+r.get('/dashboard/charts', requirePermission('lead.view'), h(c.charts));
 r.get('/trend', requirePermission('lead.view'), h(c.trend));
 
 r.get('/leads', requirePermission('lead.view'), validate(s.listQuery, 'query'), h(c.listLeads));
@@ -33,6 +35,7 @@ r.use(aiCallCrmRouter); // AI calling agent: calls, recordings, "Call with AI no
 r.use(whatsappCrmRouter); // WhatsApp through AiSensy: message history, "Send WhatsApp", opt-out
 
 r.get('/client-sources', requirePermission('lead.view'), h(c.clientSources));
+r.get('/client-logos/:file', requirePermission('lead.view'), h(async (req, res) => sendClientLogo(req, res)));
 r.get('/meta/forms', requirePermission('lead.view'), h(c.metaForms));
 r.get('/meta/ad-facets', requirePermission('lead.view'), validate(s.listQuery, 'query'), h(c.metaAdFacets));
 r.get('/meta/pages',requirePermission('lead.view'), h(c.metaPages));

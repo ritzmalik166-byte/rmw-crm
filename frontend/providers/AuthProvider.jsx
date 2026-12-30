@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 
 const AuthContext = createContext(null);
-const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
+const PUBLIC_PATHS = ['/login', '/register', '/complete-profile', '/forgot-password', '/reset-password'];
 
 export function AuthProvider({ children }) {
   const qc = useQueryClient();

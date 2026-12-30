@@ -7,6 +7,19 @@
  */
 export const CHANGELOG = [
   {
+    version: '3.0.0',
+    date: '2026-12-29',
+    title: 'RMW CRM 3.0 · New look, live leads and charts',
+    items: [
+      'A new look in RMW navy and gold, with a menu you can search and more room for your leads.',
+      'Charts on the dashboard: leads over time, sources, status, businesses, owners and the hours leads arrive.',
+      'Filter the charts by date, business, source and owner. Only the part that is changing shows a loader.',
+      'A LIVE chip and live activity feed show new leads, assignments and status changes without a refresh.',
+      'A new sign-in page with animated code boxes.',
+      'Install it from the “Update available: 3.0” card. Your leads and data are not changed.',
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-11-20',
     title: 'A new look and a smarter dashboard',

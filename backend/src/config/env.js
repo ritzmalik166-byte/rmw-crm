@@ -33,6 +33,23 @@ const schema = z.object({
   COOKIE_SECURE: bool(false),
   APP_ENCRYPTION_KEY: z.string().min(32, 'APP_ENCRYPTION_KEY must be at least 32 chars'),
 
+  // Social sign-in through Firebase Authentication. When set, it replaces the direct provider keys below.
+  FIREBASE_PROJECT_ID: z.string().optional(),
+  FIREBASE_WEB_API_KEY: z.string().optional(),
+  FIREBASE_AUTH_DOMAIN: z.string().optional(), // default {project}.firebaseapp.com
+  FIREBASE_LOGIN_PROVIDERS: z.string().default('google'), // google,microsoft,apple,github,facebook,yahoo,twitter
+
+  // Sign in with Google / Microsoft / LinkedIn. Each button appears once its keys are set (and migration 027 is applied).
+  // Redirect URL to register with each provider: {base}/api/auth/sso/google|microsoft|linkedin/callback
+  SSO_REDIRECT_BASE_URL: z.string().optional(), // default APP_URL; use http://localhost:3000 for local testing
+  GOOGLE_LOGIN_CLIENT_ID: z.string().optional(),
+  GOOGLE_LOGIN_CLIENT_SECRET: z.string().optional(),
+  MICROSOFT_LOGIN_CLIENT_ID: z.string().optional(),
+  MICROSOFT_LOGIN_CLIENT_SECRET: z.string().optional(),
+  MICROSOFT_LOGIN_TENANT_ID: z.string().optional().refine((v) => !v || /^[0-9a-f-]{36}$/i.test(v), 'must be your own directory (tenant) ID, not "common"'),
+  LINKEDIN_LOGIN_CLIENT_ID: z.string().optional(),
+  LINKEDIN_LOGIN_CLIENT_SECRET: z.string().optional(),
+
   SMS_API_URL: z.string().optional(),
   SMS_API_KEY: z.string().optional(),
   SMS_SENDER_ID: z.string().optional(),

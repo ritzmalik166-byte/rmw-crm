@@ -1,5 +1,9 @@
 'use client';
-import { useUiVersion } from '@/lib/useUiVersion';
+import { useUiVersion, useUiLevel } from '@/lib/useUiVersion';
+import { DashboardAnalytics } from '@/components/dashboard/Analytics';
+import { useAreaBusy } from '@/lib/useAreaBusy';
+import { UserAvatar } from '@/components/ui/avatar';
+import { LiveFeedPanel } from '@/components/live/Live';
 import { LegacyDashboard } from '@/components/legacy/Dashboard';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -94,7 +98,7 @@ function greeting() {
 function IntegrationTile({ logo, name, connected, detail, onClick, href, wide }) {
   const inner = (
     <>
-      <span className={cn('flex shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-slate-200/80', wide ? 'h-12 w-12' : 'h-10 w-10')}>{logo}</span>
+      <span className={cn('brand-tile flex shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-slate-200/80', wide ? 'h-12 w-12' : 'h-10 w-10')}>{logo}</span>
       <span className="min-w-0 flex-1 leading-tight">
         <span className="flex items-center gap-2">
           <span className={cn('truncate font-semibold text-slate-900', wide ? 'text-[15px]' : 'text-[13.5px]')}>{name}</span>
@@ -220,6 +224,7 @@ function RegisterCell({ k, field, value }) {
 
 function CrmDashboardV2() {
   const { me, can } = useAuth();
+  const level = useUiLevel();
   const pipelineOrder = usePipelineOrder();
   const [range, setRange] = useLeadsRange();
   const rq = { from: range.from, to: range.to };
@@ -243,11 +248,16 @@ function CrmDashboardV2() {
   const { data: metaTrend } = useQuery({ queryKey: ['leads', 'trend', 'meta'], queryFn: () => api('/crm/trend?channel=meta&days=7'), enabled: canMeta, refetchInterval: 5 * 60_000 });
   const [recvCh, setRecvCh] = useState('all');
   const recvChannels = [['all', 'All'], ['website', 'Website / App'], ...(canMeta ? [['meta', 'Meta']] : []), ...(can('lead.channel.client') ? [['client', 'Client']] : [])];
-  const { data: received } = useQuery({
+  const { data: received, isPlaceholderData: recvLoading } = useQuery({
     queryKey: ['leads', 'dash-received', rq, recvCh],
     queryFn: () => api(`/crm/leads${toQuery({ ...rq, ...(recvCh !== 'all' ? { channel: recvCh } : {}), limit: 10, sort: 'received_at', dir: 'desc' })}`),
     refetchInterval: 60_000, placeholderData: keepPreviousData,
   });
+
+  const mainBusy = useAreaBusy(isPlaceholderData);
+  const pipeBusy = useAreaBusy(pipeQ.isPlaceholderData);
+  const metaBusy = useAreaBusy(metaQ.isPlaceholderData);
+  const recvBusy = useAreaBusy(recvLoading);
 
   if (isLoading) return <DashboardSkeleton />;
   if (isError) return <div className="panel"><ErrorState error={error} onRetry={refetch} /></div>;
@@ -260,7 +270,6 @@ function CrmDashboardV2() {
   const days = metaTrend?.days || [];
   const series = (f) => (days.length ? days.map((d) => d[f]) : undefined);
   const yesterdayTotal = days.length > 1 ? days[days.length - 2].total : undefined;
-  const settle = (q) => (q?.isPlaceholderData && q?.isFetching ? 'crm-refreshing' : 'crm-settled');
   const periodText = label === 'Today' || label === 'Yesterday' || label.toLowerCase().startsWith('last') || label === 'This month' ? label.toLowerCase() : `on ${label}`;
 
   // Managers see the team picture first; everyone else starts with their own work.
@@ -275,7 +284,7 @@ function CrmDashboardV2() {
   const registerSection = (
     <>
       {/* Pipeline register */}
-      <Panel title={<>Pipeline Register <span className="font-normal text-slate-400">·</span> {label}</>} icon={Workflow} action={<OpenLink href={`/crm/leads${toQuery(rq)}`}>Open all leads</OpenLink>} className={settle(pipeQ)}>
+      <Panel title={<>Pipeline Register <span className="font-normal text-slate-400">·</span> {label}</>} icon={Workflow} action={<OpenLink href={`/crm/leads${toQuery(rq)}`}>Open all leads</OpenLink>} className={pipeBusy}>
         {/* Phones & tablets: one card per pipeline (2-up on tablets). The full table needs ~1000px. */}
         <ul className="divide-y divide-slate-100 md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 md:p-4 xl:hidden">
           {pipelineOrder.map((k) => {
@@ -283,7 +292,7 @@ function CrmDashboardV2() {
             return (
               <li key={k}>
                 <Link href={`/crm/pipeline/${k}`} className="flex items-center gap-3 px-4 py-3.5 transition-[background-color,border-color,box-shadow] duration-200 active:bg-slate-50 md:rounded-xl md:border md:border-slate-200/80 md:hover:border-slate-300 md:hover:shadow-[0_6px_18px_-10px_rgb(16_24_40/0.2)]">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-slate-200"><PipelineLogo src={PIPELINES[k].logo} className="h-6 w-6" /></span>
+                  <span className="brand-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-slate-200"><PipelineLogo src={PIPELINES[k].logo} className="h-6 w-6" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[14px] font-semibold text-slate-900">{PIPELINES[k].title}</p>
                     <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
@@ -341,7 +350,7 @@ function CrmDashboardV2() {
     <>
       {/* Meta leads */}
       {canMeta && (
-        <div className={settle(metaQ)}>
+        <div className={metaBusy}>
           <SectionLabel icon={BarChart3} action={<OpenLink href="/crm/meta">Open Meta leads</OpenLink>}>Meta leads <span className="text-slate-300">·</span> <span className="text-slate-800">{label}</span></SectionLabel>
           <div className={KPI_GRID}>
             <KpiCard label="Meta leads" value={m.total} icon={MetaMark} tone="blue" href="/crm/meta"
@@ -364,7 +373,7 @@ function CrmDashboardV2() {
   const myWorkSection = (
     <>
       {/* My work */}
-      <div className={isPlaceholderData ? 'crm-refreshing' : 'crm-settled'}>
+      <div className={mainBusy}>
         <SectionLabel icon={Briefcase}>My work</SectionLabel>
         <div className={KPI_GRID}>
           <KpiCard label={`My leads · ${label}`} value={mine.leads.total} icon={Users} tone="blue" href={`/crm/leads${toQuery({ view: 'mine', ...rq })}`} />
@@ -380,7 +389,7 @@ function CrmDashboardV2() {
   const teamSection = (
     <>
       {team && (
-        <div className={isPlaceholderData ? 'crm-refreshing' : 'crm-settled'}>
+        <div className={mainBusy}>
           <SectionLabel icon={UsersRound}>Team</SectionLabel>
           <div className={KPI_GRID}>
             <KpiCard label={`Team leads · ${label}`} value={team.leads.total} icon={Users} tone="blue" href={`/crm/leads${toQuery(rq)}`} />
@@ -398,31 +407,33 @@ function CrmDashboardV2() {
   return (
     <div className="space-y-6">
       {/* Greeting */}
-      <div className="flex flex-wrap items-start justify-between gap-3 pt-1">
-        <div className="min-w-0">
+      <div className="dash-hero flex flex-wrap items-start justify-between gap-3 pt-1">
+        {level >= 3 && <UserAvatar src={me?.user?.avatar} name={me?.user?.full_name} className="h-12 w-12 shrink-0" />}
+        <div className="relative min-w-0 flex-1">
           <h1 className="flex min-w-0 flex-wrap items-center gap-x-3 break-words text-[22px] font-bold tracking-tight text-slate-900 sm:text-[28px]">
-            <span aria-hidden className="text-[26px] sm:text-[30px]">👋</span>{greeting()}, {me?.user?.full_name?.split(' ')[0]}
+            {level < 3 && <span aria-hidden className="text-[26px] sm:text-[30px]">👋</span>}{greeting()}, {me?.user?.full_name?.split(' ')[0]}
           </h1>
           <p className="mt-1 text-[13.5px] text-slate-500">Here&apos;s your lead overview. Figures cover the websites you have access to.</p>
         </div>
-        <p className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">
+        <p className="dash-hero-date relative inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">
           <CalendarDays className="h-4 w-4 text-slate-500" strokeWidth={1.9} />{formatDate(new Date())}
         </p>
       </div>
 
       <TodayFocus items={focusItems} />
 
-      {can('integration.manage') && <HomeIntegrations />}
+      {level < 3 && can('integration.manage') && <HomeIntegrations />}
 
-      {/* Range */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* 3.0: filter bar + charts (its date range drives the whole page). 2.0: date range only. */}
+      {level >= 3 && can('lead.view') && <DashboardAnalytics range={range} setRange={setRange} />}
+      {(level < 3 || !can('lead.view')) && <div className="flex flex-wrap items-center justify-between gap-3">
         <DateRangeFilter value={range} onChange={setRange} />
         <p className="flex min-w-0 items-center gap-2 text-[12.5px] text-slate-500">
           <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgb(16_185_129/0.15)]" />
           <span>Showing leads received <span className="font-semibold text-slate-700">{periodText}</span>.</span>
           <span className="hidden text-slate-400 md:inline">Follow-up figures are always live.</span>
         </p>
-      </div>
+      </div>}
 
       {isManager
         ? <>{registerSection}{metaSection}{teamSection}{myWorkSection}</>
@@ -439,19 +450,23 @@ function CrmDashboardV2() {
               </button>
             ))}
           </div>
+          <div className={recvBusy}>
           {!received?.rows?.length ? <EmptyState title={`No ${recvCh === 'all' ? '' : `${recvChannels.find(([k]) => k === recvCh)?.[1]} `}leads ${label === 'Today' ? 'today yet' : 'in this period'}`} description="Pick another source or date range." /> : (
             <ul className="divide-y divide-slate-100">
               {received.rows.map((l) => <DashLeadRow key={l.id} l={l} />)}
             </ul>
           )}
+          </div>
         </Panel>
 
         <Panel title={`My leads · ${label}`} icon={UserRound} action={<OpenLink href={`/crm/leads${toQuery({ view: 'mine', ...rq })}`}>View all</OpenLink>}>
+          <div className={mainBusy}>
           {mine.recent.length === 0 ? <EmptyState title="No leads assigned to you in this period" description="Leads assigned to you will show up here." /> : (
             <ul className="divide-y divide-slate-100">
               {mine.recent.map((l) => <DashLeadRow key={l.id} l={l} showOwner={false} />)}
             </ul>
           )}
+          </div>
         </Panel>
 
         {canMeta && (
@@ -481,6 +496,9 @@ function CrmDashboardV2() {
           </Panel>
         )}
       </div>
+
+      {level >= 3 && <LiveFeedPanel />}
+      {level >= 3 && can('integration.manage') && <HomeIntegrations />}
 
       {activity?.length > 0 && (
         <Panel title="Recent activity" icon={Activity}>

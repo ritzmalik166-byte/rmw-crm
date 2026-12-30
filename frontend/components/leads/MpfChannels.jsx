@@ -1,5 +1,6 @@
 'use client';
-import { useUiVersion } from '@/lib/useUiVersion';
+import { useUiLevel, useUiVersion } from '@/lib/useUiVersion';
+import { MetaChannelV3 } from '@/components/leads/ChannelViews';
 import { useLeadsRange } from '@/components/ui/date-range';
 import { MetaChannel as LegacyMetaChannel, MpfChannels as LegacyMpfChannels } from '@/components/legacy/MpfChannels';
 import Link from 'next/link';
@@ -87,7 +88,7 @@ const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) 
 const writeSeen = (m) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch { /* ignore */ } };
 
 /** Per-Page "new since you last opened it" counts, remembered in this browser. First sight of a Page = nothing unseen. */
-function useUnseenLeads(pages, openPageId) {
+export function useUnseenLeads(pages, openPageId) {
   const [seen, setSeen] = useState({});
   useEffect(() => {
     if (!pages?.length) return;
@@ -170,7 +171,7 @@ function AllPagesLink({ href }) {
 }
 
 /** Bold the matched part of a form name. */
-function Highlight({ text, term }) {
+export function Highlight({ text, term }) {
   if (!term) return text;
   const i = text.toLowerCase().indexOf(term);
   if (i < 0) return text;
@@ -178,9 +179,9 @@ function Highlight({ text, term }) {
 }
 
 /** Every word of the query appears in the name (any order), so "terra hni" finds "Terra & Sol | HNI…". */
-const matchesWords = (name, words) => { const n = name.toLowerCase(); return words.every((w) => n.includes(w)); };
+export const matchesWords = (name, words) => { const n = name.toLowerCase(); return words.every((w) => n.includes(w)); };
 
-const AD_LEVELS = [
+export const AD_LEVELS = [
   { key: 'metaCampaign', facet: 'campaigns', label: 'Campaign', clears: ['adSet', 'ad'] },
   { key: 'adSet', facet: 'adSets', label: 'Ad set', clears: ['ad'] },
   { key: 'ad', facet: 'ads', label: 'Ad', clears: [] },
@@ -465,5 +466,5 @@ function MpfChannelsV2() {
   );
 }
 
-export function MetaChannel(props) { const v = useUiVersion(); if (v === null) return null; return v === 2 ? <MetaChannelV2 {...props} /> : <LegacyMetaChannel {...props} />; }
+export function MetaChannel(props) { const v = useUiLevel(); if (v === null) return null; if (v >= 3) return <MetaChannelV3 />; return v === 2 ? <MetaChannelV2 {...props} /> : <LegacyMetaChannel {...props} />; }
 export function MpfChannels(props) { const v = useUiVersion(); if (v === null) return null; return v === 2 ? <MpfChannelsV2 {...props} /> : <LegacyMpfChannels {...props} />; }

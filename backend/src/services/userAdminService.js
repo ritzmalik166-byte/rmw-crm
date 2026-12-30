@@ -1,3 +1,4 @@
+import { passkeyRepo } from '../repositories/passkeyRepo.js';
 import { query, one, transaction } from '../config/db.js';
 import { userRepo } from '../repositories/userRepo.js';
 import { sessionRepo } from '../repositories/authRepo.js';
@@ -149,6 +150,7 @@ export const userAdminService = {
     if (newHash) {
       const sessions = await sessionRepo.listActiveForUser(id);
       await sessionRepo.revokeAllForUser(id, 'PASSWORD_RESET_BY_ADMIN', { by: req.auth.user.id });
+      await passkeyRepo.removeAllForUser(id);
       sessions.forEach((s) => notificationService.forceLogout(s.id));
       await audit('PASSWORD_RESET', { actorId: req.auth.user.id, entityType: 'user', entityId: id, req, meta: { byAdmin: true } });
     }

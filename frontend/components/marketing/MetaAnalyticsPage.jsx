@@ -3,13 +3,15 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { X, ExternalLink } from 'lucide-react';
+import { BarChart3, X, ExternalLink } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAreaBusy } from '@/lib/useAreaBusy';
 import { useLookups } from '@/lib/hooks';
 import { formatDate, toQuery } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartCard } from '@/components/dashboard/Analytics';
+import { Card } from '@/components/ui/card';
 import { DateRangeFilter, useLeadsRange } from '@/components/ui/date-range';
 import { ErrorState, PageHeader, Skeleton, EmptyState } from '@/components/ui/feedback';
 import { MetaOverview } from './MetaOverview';
@@ -29,9 +31,11 @@ export function MetaAnalyticsPage({ integrationsHref }) {
   const [f, setF] = useState(EMPTY);
   const { data: lk } = useLookups();
   const q = { from: range.from, to: range.to, ...f };
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['meta', 'analytics', q], queryFn: () => api(`/admin/marketing/meta/analytics${toQuery(q)}`), placeholderData: keepPreviousData,
   });
+  const busy = useAreaBusy(isPlaceholderData);
+
   const pages = useQuery({ queryKey: ['meta', 'activePages'], queryFn: () => api('/admin/marketing/meta/pages'), staleTime: 60_000 });
   const set = (k) => (e) => setF((s) => {
     const next = { ...s, [k]: e.target.value };
@@ -51,7 +55,8 @@ export function MetaAnalyticsPage({ integrationsHref }) {
         description="Facebook + Instagram lead ads: volume, funnel and cost per lead from CRM data."
         actions={integrationsHref ? <Button variant="outline" asChild><Link href={integrationsHref}><ExternalLink />Connection</Link></Button> : null}
       />
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="panel mb-4 space-y-3 p-3">
+      <div className="flex flex-wrap items-center gap-2">
         <DateRangeFilter value={range} onChange={setRange} />
         {pages.data?.length > 1 && (
           <Select className="w-full sm:w-64" value={f.pageId} onChange={set('pageId')} aria-label="Facebook Page">
@@ -60,7 +65,7 @@ export function MetaAnalyticsPage({ integrationsHref }) {
           </Select>
         )}
       </div>
-      <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8">
         <Select value={f.campaignId} onChange={set('campaignId')} aria-label="Campaign"><option value="">All campaigns</option>{o?.campaigns.map((c) => <option key={c.id} value={c.id}>{c.name || c.id}</option>)}</Select>
         <Select value={f.adSetId} onChange={set('adSetId')} aria-label="Ad set"><option value="">All ad sets</option>{adSets.map((c) => <option key={c.id} value={c.id}>{c.name || c.id}</option>)}</Select>
         <Select value={f.adId} onChange={set('adId')} aria-label="Ad"><option value="">All ads</option>{ads.map((c) => <option key={c.id} value={c.id}>{c.name || c.id}</option>)}</Select>
@@ -73,16 +78,15 @@ export function MetaAnalyticsPage({ integrationsHref }) {
         ) : <span />}
         {active > 0 && <Button variant="ghost" size="sm" className="col-span-2 sm:col-span-1" onClick={() => setF(EMPTY)}><X />Clear filters ({active})</Button>}
       </div>
+      </div>
 
       {isLoading ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-20" />)}</div>
         : isError ? <Card><ErrorState error={error} onRetry={refetch} /></Card> : (
-          <div className={`space-y-5 transition-opacity ${isFetching ? 'opacity-70' : ''}`}>
+          <div className={`space-y-4 ${busy}`}>
             <MetaOverview totals={data.totals} />
-            <div className="grid min-w-0 gap-5 lg:grid-cols-5">
-              <div className="lg:col-span-2"><ConversionFunnel funnel={data.funnel} /></div>
-              <Card className="lg:col-span-3">
-                <CardHeader><CardTitle>Meta leads per day</CardTitle></CardHeader>
-                <CardContent>
+            <div className="grid min-w-0 gap-4 lg:grid-cols-5 [&>*]:min-w-0">
+              <div className="grid lg:col-span-2"><ConversionFunnel funnel={data.funnel} /></div>
+              <ChartCard className="lg:col-span-3" title="Meta leads per day" icon={BarChart3}>
                   {!data.byDay.length ? <EmptyState title="No Meta leads in this period" description="Leads arrive here as soon as Meta delivers them. Connect Meta under Integrations." /> : (
                     <div className="h-56 sm:h-64" role="img" aria-label="Bar chart of Meta leads per day">
                       <ResponsiveContainer width="100%" height="100%">
@@ -91,13 +95,12 @@ export function MetaAnalyticsPage({ integrationsHref }) {
                           <XAxis dataKey="day" tickFormatter={(d) => formatDate(d).slice(0, 6)} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} minTickGap={16} />
                           <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
                           <Tooltip content={<DayTooltip />} cursor={{ fill: '#f1f5f9' }} />
-                          <Bar dataKey="total" fill="#1877F2" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="total" fill="#257de0" maxBarSize={28} radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+              </ChartCard>
             </div>
             <CampaignPerformance rows={data.campaigns} spendAvailable={data.spendAvailable} selectedId={f.campaignId} onSelect={(id) => setF((s) => ({ ...s, campaignId: s.campaignId === id ? '' : id, adSetId: '', adId: '' }))} />
           </div>

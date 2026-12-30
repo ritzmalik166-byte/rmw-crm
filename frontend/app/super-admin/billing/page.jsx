@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Check, CreditCard, ShieldCheck } from 'lucide-react';
+import { CalendarClock, Check, CreditCard, Crown, ShieldCheck, Ticket, Users } from 'lucide-react';
 import { api, apiMessage } from '@/lib/api';
-import { formatDateTime, cn } from '@/lib/utils';
+import { formatDate, formatDateTime, cn } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -99,10 +99,10 @@ export default function BillingPage() {
       <PageHeader title="Plan & billing" description="Upgrade to Pro and pay securely with Razorpay (UPI, cards, net banking, wallets)." />
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Current plan" value={data.proActive ? 'Pro' : 'Free'} tone={data.proActive ? 'success' : undefined} />
-        <StatCard label="Pro active until" value={data.proActive ? (data.proUntil ? formatDateTime(data.proUntil) : 'No end date') : '–'} />
-        <StatCard label="Paid seats" value={data.proActive ? data.seats || '–' : '–'} />
-        <StatCard label="Active users" value={data.activeUsers} tone={data.proActive && data.seats && data.activeUsers > data.seats ? 'warning' : undefined} hint={data.proActive && data.seats && data.activeUsers > data.seats ? 'More users than paid seats' : undefined} />
+        <StatCard label="Current plan" icon={Crown} value={data.proActive ? 'Pro' : 'Free'} tone={data.proActive ? 'success' : undefined} />
+        <StatCard label="Pro active until" icon={CalendarClock} value={data.proActive ? (data.proUntil ? formatDate(data.proUntil) : 'No end date') : '–'} />
+        <StatCard label="Paid seats" icon={Ticket} value={data.proActive ? data.seats || '–' : '–'} />
+        <StatCard label="Active users" icon={Users} value={data.activeUsers} tone={data.proActive && data.seats && data.activeUsers > data.seats ? 'warning' : undefined} hint={data.proActive && data.seats && data.activeUsers > data.seats ? 'More users than paid seats' : undefined} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

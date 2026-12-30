@@ -220,3 +220,212 @@ html[data-ui='v1'] thead { background: linear-gradient(180deg, rgb(248 250 252),
 .grid-scroll::-webkit-scrollbar-thumb:hover { background-color: #64748b; }
 .grid-scroll::-webkit-scrollbar-corner { background: #eef1f5; }
 @supports not selector(::-webkit-scrollbar) { .grid-scroll { scrollbar-width: auto; scrollbar-color: #94a3b8 #eef1f5; } }
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   RMW CRM 3.0 (html[data-ui='v3'], installed from the update card).
+   Navy sidebar with faceted patches (other colours: Appearance) and the gold marker from the RMW logo, white top bar, borderless white cards on a cool grey page.
+   The action colour is var(--primary), so the user's Appearance accent still applies. Reuses every 2.0 screen.
+   Outside @layer so it wins over Tailwind utilities.
+   ══════════════════════════════════════════════════════════════════════════════ */
+html[data-ui='v3'] {
+  --foreground: 224 40% 16%;
+  --muted-foreground: 220 12% 44%;
+  --border: 220 24% 90%;
+  --input: 220 20% 85%;
+  --page: 221 39% 96%;
+  --sidebar: 226 46% 19%;
+  --radius: 0.5rem;
+  --v3-line: #e3e8f1;
+  --v3-ink: #18213d;
+  --v3-gold: #e5a53c;
+}
+html[data-ui='v3'][data-sidebar='green'] { --sidebar: 162 42% 15%; }
+html[data-ui='v3'][data-sidebar='maroon'] { --sidebar: 345 42% 19%; }
+html[data-ui='v3'][data-sidebar='steel'] { --sidebar: 206 48% 21%; }
+html[data-ui='v3'] body { background: hsl(var(--page)); font-family: var(--font-inter), var(--font-sans), system-ui, sans-serif; }
+html[data-ui='v3'] main h1 { color: var(--v3-ink); font-weight: 600; }
+
+/* Sidebar */
+/* Flat patches, as on the sign-in page. White and gold at low strength, so they suit every sidebar colour. */
+html[data-ui='v3'] aside[class*='--sidebar'] { background: hsl(var(--sidebar)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 248 900' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='%23fff'%3E%3Cpath d='M0 60h248v90L96 290 0 210Z' opacity='.05'/%3E%3Cpath d='M248 150v260L96 290Z' opacity='.09'/%3E%3Cpath d='M0 210l96 80-40 230L0 470Z' opacity='.03'/%3E%3Cpath d='M96 290l152 120v170L56 520Z' opacity='.055'/%3E%3Cpath d='M0 470l56 50 80 210L0 800Z' opacity='.085'/%3E%3Cpath d='M56 520l192 60v190l-112-40Z' opacity='.03'/%3E%3Cpath d='M136 730l112 40v130H60Z' opacity='.065'/%3E%3C/g%3E%3Cpath d='M248 800v100H150Z' fill='%23e5a53c' opacity='.28'/%3E%3C/svg%3E") center / cover no-repeat; }
+/* The logo is navy and gold, so it sits on white, level with the top bar. */
+html[data-ui='v3'] .brand-link { height: 62px; margin-bottom: 14px; padding-top: 0; padding-bottom: 0; background: #fff; border-bottom: 1px solid var(--v3-line); border-right: 1px solid var(--v3-line); }
+html[data-ui='v3'] .brand-link:not([data-collapsed]) .brand-wordmark { display: block; }
+html[data-ui='v3'] .brand-link:not([data-collapsed]) :is(.brand-mark, .brand-text) { display: none; }
+html[data-ui='v3'] aside[class*='--sidebar'] > [aria-hidden].pointer-events-none { display: none; }
+html[data-ui='v3'] .brand-mark { width: 42px; height: 42px; }
+html[data-ui='v3'] .brand-mark img { filter: none; }
+html[data-ui='v3'] .side-search { border-color: rgb(255 255 255 / .2); }
+html[data-ui='v3'] .side-search:hover { border-color: rgb(255 255 255 / .34); }
+html[data-ui='v3'] .side-search:focus-visible { border-color: var(--v3-gold); box-shadow: 0 0 0 3px rgb(229 165 60 / .18); }
+html[data-ui='v3'] aside[class*='--sidebar'] nav a { border-radius: 8px; color: rgb(255 255 255 / .82); }
+html[data-ui='v3'] aside[class*='--sidebar'] nav a:hover { background: rgb(255 255 255 / .07); color: #fff; }
+html[data-ui='v3'] aside[class*='--sidebar'] nav a[aria-current='page'] { background: rgb(255 255 255 / .12); color: #fff; font-weight: 600; box-shadow: none; }
+html[data-ui='v3'] aside[class*='--sidebar'] nav a[aria-current='page']::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--v3-gold); animation: v3-mark .3s var(--ease); }
+@keyframes v3-mark { from { transform: scaleY(0); } }
+html[data-ui='v3'] aside[class*='--sidebar'] nav a > svg { color: rgb(255 255 255 / .6); }
+html[data-ui='v3'] aside[class*='--sidebar'] nav a:hover > svg { color: #fff; }
+html[data-ui='v3'] aside[class*='--sidebar'] nav a[aria-current='page'] > svg { color: var(--v3-gold); }
+html[data-ui='v3'] aside[class*='--sidebar'] nav a > span:first-child:has(img) { width: 26px; height: 26px; margin-left: -3px; }
+
+/* Top bar */
+html[data-ui='v3'] .crm-topbar { background: #fff !important; border-color: var(--v3-line) !important; box-shadow: none !important; backdrop-filter: none !important; }
+@media (min-width: 1024px) {
+  html[data-ui='v3'] .crm-topbar > div { height: 62px; }
+  html[data-ui='v3'] .dash-hero { padding-top: .75rem; }
+  html[data-ui='v3'] .crm-topbar form[role='search'] { max-width: 320px; }
+}
+html[data-ui='v3'] .crm-topbar form input { height: 40px; border-color: transparent; border-radius: 8px; background: #eef2f9; box-shadow: none; }
+html[data-ui='v3'] .crm-topbar form input:focus { background: #fff; border-color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--primary) / .14); }
+html[data-ui='v3'] .crm-topbar button:hover, html[data-ui='v3'] .crm-topbar button[data-state='open'] { background: #eef2f9; box-shadow: none; }
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  html[data-ui='v3'] .crm-topbar .text-slate-900 { color: var(--v3-ink); }
+  html[data-ui='v3'] .crm-topbar :is(.text-slate-500, .text-slate-600) { color: #56617d; }
+  html[data-ui='v3'] .crm-topbar button:hover { color: var(--v3-ink); }
+}
+
+/* Cards */
+html[data-ui='v3'] :is(.gloss, .panel), html[data-ui='v3'] main :is(.rounded-xl, .rounded-2xl).border.bg-white {
+  background: #fff; border-color: transparent; border-radius: 10px; box-shadow: 0 1px 2px rgb(27 37 71 / .07);
+}
+html[data-ui='v3'] .gloss-hover:hover { border-color: hsl(var(--primary) / .35); box-shadow: 0 6px 18px -8px rgb(27 37 71 / .25); }
+html[data-ui='v3'] .panel [class~='gloss'], html[data-ui='v3'] main .panel li > a[class~='rounded-xl'][class~='border'][class~='bg-white'] { border-color: var(--v3-line); box-shadow: none; }
+html[data-ui='v3'] .panel-head { background: transparent; border-color: transparent; padding: 1rem 1.25rem .5rem; }
+html[data-ui='v3'] .panel-title { font-size: 15px; font-weight: 600; color: var(--v3-ink); }
+html[data-ui='v3'] thead, html[data-ui='v3'] thead tr { background: #f5f7fb; }
+html[data-ui='v3'] th { color: #56617d; font-weight: 500; }
+html[data-ui='v3'] tbody tr:hover { background: #f5f8ff; }
+html[data-ui='v3'] .dash-hero { align-items: center; }
+@media (max-width: 639px) { html[data-ui='v3'] .dash-hero-date { display: none; } }
+html[data-ui='v3'] .dash-hero h1 { font-size: 21px; }
+html[data-ui='v3'] .dash-hero .dash-hero-date { border-color: transparent; }
+
+/* Inputs, dialogs, menus */
+html[data-ui='v3'] main :is(input, select, textarea):focus-visible { border-color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--primary) / .14); }
+html[data-ui='v3'] [role='dialog'] { border-radius: 12px; box-shadow: 0 20px 60px -16px rgb(27 37 71 / .4); }
+html[data-ui='v3'] :is([role='menu'], [role='listbox']) { border-radius: 10px; border-color: var(--v3-line); box-shadow: 0 12px 32px -10px rgb(27 37 71 / .28); }
+
+/* Inner pages: the sign-in page's faceted backdrop, wider content, soft-shadow cards, one table style */
+html[data-ui='v3'] body { background: hsl(var(--page)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cpath d='M0 0h560L250 360 0 180Z' fill='%23e9edf5'/%3E%3Cpath d='M560 0h470L620 420 250 360Z' fill='%23f6f8fb'/%3E%3Cpath d='M1030 0h410v300L980 520 620 420Z' fill='%23eaeef6'/%3E%3Cpath d='M0 180l250 180-60 330L0 900Z' fill='%23f7f9fc'/%3E%3Cpath d='M250 360l370 60-90 480H0l190-210Z' fill='%23edf1f7'/%3E%3Cpath d='M620 420l360 100 90 380H530Z' fill='%23f8fafc'/%3E%3Cpath d='M980 520l460-220v600h-370Z' fill='%23e6ebf4'/%3E%3Cpath d='M1440 640v260h-210Z' fill='%23e5a53c' opacity='.07'/%3E%3C/svg%3E") center / cover fixed no-repeat; }
+/* .crm-topbar ~ main: only pages inside the CRM, never the sign-in / register pages (they centre their own card) */
+html[data-ui='v3'] .crm-topbar ~ main { max-width: 1720px; }
+html[data-ui='v3'] .crm-topbar ~ main:has(.crm-wide) { max-width: none; }
+html[data-ui='v3'] :is(.gloss, .panel) { box-shadow: 0 1px 2px rgb(27 37 71 / .05), 0 14px 34px -26px rgb(27 37 71 / .4); }
+html[data-ui='v3'] .page-head { border-color: transparent; padding-bottom: .25rem; }
+html[data-ui='v3'] .page-head h1 { font-size: 21px; letter-spacing: -.015em; }
+html[data-ui='v3'] .page-head p { font-size: 13.5px; }
+@media (min-width: 1024px) {
+  html[data-ui='v3'] .crm-topbar ~ main { padding-top: 1.25rem; }
+  html[data-ui='v3'] .crm-topbar ~ main:has(> .crm-wide:first-child) { padding-top: .5rem; }
+  /* The top bar already shows the page name; keep the heading for screen readers. */
+  html[data-ui='v3'] [data-nav-title] .page-head:has(p) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+html[data-ui='v3'] .lead-tabs { background: #fff; border-bottom: 1px solid var(--v3-line); }
+html[data-ui='v3'] .stat-card { padding: 1rem 1.125rem; }
+html[data-ui='v3'] .stat-card > span[aria-hidden] { display: none; }
+html[data-ui='v3'] .stat-card p:first-child { font-size: 12.5px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+html[data-ui='v3'] .stat-card > p.relative { font-size: 26px; }
+html[data-ui='v3'] .stat-card img { width: 22px; height: 22px; }
+/* Same tile as the dashboard numbers: tinted icon on the left, label and figure beside it */
+@media (min-width: 640px) {
+  html[data-ui='v3'] .stat-card:has(.stat-icon) { padding-left: 74px; min-height: 84px; }
+  html[data-ui='v3'] .stat-card > div.relative { position: static; }
+  html[data-ui='v3'] .stat-card > p.relative { margin-top: 2px; line-height: 1.25; }
+  html[data-ui='v3'] .stat-icon { position: absolute; left: 16px; top: 20px; width: 44px; height: 44px; border-radius: 12px; }
+  html[data-ui='v3'] .stat-icon svg { width: 20px; height: 20px; }
+}
+html[data-ui='v3'] .stat-icon { box-shadow: none; background: #eff6ff; color: #2563eb; }
+html[data-ui='v3'] .stat-icon[data-tone='success'] { background: #ecfdf5; color: #059669; }
+html[data-ui='v3'] .stat-icon[data-tone='warning'] { background: #fffbeb; color: #d97706; }
+html[data-ui='v3'] .stat-icon[data-tone='danger'] { background: #fef2f2; color: #dc2626; }
+html[data-ui='v3'] .ui-tabs { border-color: transparent; border-radius: 10px; box-shadow: 0 1px 2px rgb(27 37 71 / .07); }
+html[data-ui='v3'] .ui-tabs [data-state='active'] { background: hsl(var(--primary)); color: #fff; box-shadow: none; }
+html[data-ui='v3'] main .overflow-x-auto > table th { height: 44px; padding-left: 16px; padding-right: 16px; font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0; background: #f7f9fd; }
+html[data-ui='v3'] main .overflow-x-auto > table td { padding: 12px 16px; }
+html[data-ui='v3'] main .overflow-x-auto > table tr { border-color: #edf0f6; }
+html[data-ui='v3'] main .overflow-x-auto > table tbody tr:hover { background: #f5f8ff; }
+/* Logos as they are: no tile, box or tint around them */
+html[data-ui='v3'] .brand-tile { background: transparent; box-shadow: none; }
+html[data-ui='v3'] .brand-tile img { width: 34px; height: 34px; }
+html[data-ui='v3'] .site-badge:has(img) { padding: 0; background: transparent; box-shadow: none; color: #3d4763; font-size: 12px; letter-spacing: 0; gap: 6px; }
+html[data-ui='v3'] .site-badge img { width: 22px; height: 22px; }
+html[data-ui='v3'] td .site-badge { vertical-align: middle; margin-right: 10px; }
+html[data-ui='v3'] td a + .site-badge { margin-left: 10px; }
+html[data-ui='v3'] .status-badge { padding: 3px 10px; font-size: 12px; box-shadow: none; }
+html[data-ui='v3'] .status-badge::before { content: ''; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+.lead-live-dot { animation: lead-pulse 1.8s ease-out infinite; }
+@keyframes lead-pulse { from { box-shadow: 0 0 0 0 rgb(16 185 129 / .5); } to { box-shadow: 0 0 0 7px rgb(16 185 129 / 0); } }
+.lead-arrived > td { animation: lead-arrived 5s ease-out; }
+@keyframes lead-arrived { 0%, 40% { background-color: #dcfce7; } }
+
+html[data-ui='v3'] main > * { animation: v3-rise .3s var(--ease) backwards; }
+@keyframes v3-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ── Area loader (lib/useAreaBusy.js): only the part of the page that is changing dims, with a bar and a spinner on it ── */
+.crm-refreshing { position: relative; opacity: 1; cursor: progress; }
+.crm-refreshing > * { opacity: .4; pointer-events: none; transition: opacity .2s var(--ease); }
+.crm-settled > * { transition: opacity .3s var(--ease); }
+.crm-refreshing::before { content: ''; position: absolute; inset: 0 0 auto; z-index: 5; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent) no-repeat 0 0 / 40% 100%, hsl(var(--primary) / .12); animation: area-bar 1s linear infinite; }
+.crm-refreshing::after { content: ''; position: absolute; left: calc(50% - 19px); top: min(calc(50% - 19px), 160px); z-index: 5; width: 38px; height: 38px; border-radius: 50%;
+  border: 3px solid hsl(var(--primary) / .18); border-top-color: hsl(var(--primary)); background: #fff; box-shadow: 0 6px 20px -6px rgb(27 37 71 / .35); animation: crm-spin .7s linear infinite; }
+@keyframes area-bar { from { background-position: -70% 0, 0 0; } to { background-position: 170% 0, 0 0; } }
+
+/* ── Live layer (components/live/Live.jsx) ── */
+.v3-live-chip { color: #3f3f46; background: #fff; box-shadow: 0 0 0 1px #e4e4e7, 0 1px 2px rgb(0 0 0 / .04); transition: box-shadow .3s var(--ease); }
+.v3-live-chip:hover { box-shadow: 0 0 0 1px #d4d4d8, 0 2px 6px rgb(0 0 0 / .06); }
+.v3-live-chip.is-fresh { color: #1d4ed8; box-shadow: 0 0 0 1px #bfdbfe, 0 0 0 4px rgb(59 130 246 / .1); }
+.v3-ticker { animation: v3-ticker .35s var(--ease) both; }
+@keyframes v3-ticker { from { opacity: 0; transform: translateY(70%); } to { opacity: 1; transform: none; } }
+.v3-feed-in { animation: v3-feed .35s var(--ease) both; }
+.v3-feed-in:first-child { animation: v3-feed .35s var(--ease) both, v3-flash 2s ease-out; }
+@keyframes v3-feed { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes v3-flash { 0% { background: #eff6ff; } 100% { background: transparent; } }
+.v3-radar { background: #f4f4f5; }
+.v3-radar::before { content: ''; position: absolute; inset: 0; border-radius: 999px; border: 1.5px solid rgb(59 130 246 / .4); animation: v3-radar 2.2s ease-out infinite; }
+@keyframes v3-radar { from { transform: scale(1); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
+
+/* ── Sign-in pages (components/auth/AuthCard.jsx): always on ── */
+.auth-v3 { background: #f1f3f8; font-family: var(--font-inter), var(--font-sans), system-ui, sans-serif; color: #18213d; }
+.auth-facets { position: absolute; inset: 0; width: 100%; height: 100%; }
+.auth-card { background: #fff; box-shadow: 0 2px 4px rgb(27 37 71 / .05), 0 24px 60px -28px rgb(27 37 71 / .35); animation: v3-rise .45s var(--ease) both; }
+.auth-form button[type='submit'] { border-radius: 6px; background: #2464d4; }
+.auth-form button[type='submit']:hover:not(:disabled) { background: #1c54b8; }
+.auth-form :is(input, select):not([type='checkbox']):not([type='radio']) { border-color: #dde3ee; border-radius: 6px; background: #f7f9fc; }
+.auth-form :is(input, select):focus-visible { border-color: #2464d4; background: #fff; box-shadow: 0 0 0 3px rgb(36 100 212 / .15); outline: none; }
+@media (min-width: 1024px) { .auth-rail { background: #f4f7fc; border-right: 1px solid #e3e8f1; } }
+.auth-smart { background: #1b2547; box-shadow: inset 0 0 0 1px rgb(229 165 60 / .5); }
+.auth-smart:hover { background: #26345f; }
+.auth-slide { animation: auth-slide .5s var(--ease) both; }
+@keyframes auth-slide { from { opacity: 0; transform: translateX(14px); } }
+.auth-float { animation: auth-float 5s ease-in-out infinite; }
+.auth-float:nth-of-type(2n) { animation-delay: -2.2s; }
+@keyframes auth-float { 50% { transform: translateY(-5px); } }
+.qr-scan { animation: qr-scan 2.6s ease-in-out infinite; }
+@keyframes qr-scan { 0%, 100% { top: 6%; } 50% { top: 92%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui='v3'] main > *, html[data-ui='v3'] nav a::before, .v3-ticker, .v3-feed-in, .v3-radar::before, .auth-card, .auth-slide, .auth-float, .qr-scan, .lead-live-dot, .lead-arrived > td { animation: none !important; }
+  .crm-refreshing::before, .crm-refreshing::after { animation-duration: 2.5s; }
+}
+
+/* ── OTP boxes (components/auth/OtpInput.jsx) ── */
+.otp-box { transition: border-color .2s var(--ease), background-color .3s var(--ease), box-shadow .2s var(--ease), color .3s var(--ease), transform .2s var(--ease); box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+.otp-active { box-shadow: 0 0 0 4px rgb(59 130 246 / .15); transform: translateY(-1px); }
+.otp-digit { display: inline-block; animation: otp-pop .28s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes otp-pop { from { opacity: 0; transform: translateY(6px) scale(.7); } to { opacity: 1; transform: none; } }
+.otp-caret { width: 2px; height: 26px; border-radius: 2px; background: #2563eb; animation: otp-blink 1.05s steps(1) infinite; }
+@keyframes otp-blink { 50% { opacity: 0; } }
+.otp-shake { animation: otp-shake .42s cubic-bezier(.36, .07, .19, .97); }
+@keyframes otp-shake { 15%, 85% { transform: translateX(-2px); } 30%, 70% { transform: translateX(5px); } 45% { transform: translateX(-7px); } 60% { transform: translateX(7px); } }
+.otp-ok { animation: otp-ok .45s var(--ease) both; animation-delay: inherit; }
+@keyframes otp-ok { 40% { transform: translateY(-3px); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .otp-digit, .otp-caret, .otp-shake, .otp-ok { animation: none; } .otp-active { transform: none; } }
+
+/* ── "No account found" popup (components/auth/NewAccountPopup.jsx): it sits outside .auth-v3, so repeat that font and button ── */
+.new-acct { font-family: var(--font-inter), var(--font-sans), system-ui, sans-serif; }
+.new-acct .new-acct-go { background: #2464d4; }
+.new-acct .new-acct-go:hover { background: #1c54b8; }
+.mac-spin { animation: mac-spin 1s steps(12) infinite; }
+@keyframes mac-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mac-spin { animation-duration: 2.4s; } }

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tansta
 import { toast } from 'sonner';
 import { Check, X, Eye } from 'lucide-react';
 import { api, apiMessage } from '@/lib/api';
+import { useAreaBusy } from '@/lib/useAreaBusy';
 import { formatDateTime, toQuery } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Select, Textarea } from '@/components/ui/input';
@@ -15,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from '@/components/ui/feedback';
 import { useOrg, MultiCheck } from './common';
+import { PersonCell } from './panels';
 
 function Detail({ label, children }) {
   return <div className="grid grid-cols-3 gap-2 py-1 text-sm"><span className="text-muted-foreground">{label}</span><span className="col-span-2 min-w-0 [overflow-wrap:anywhere]">{children || '—'}</span></div>;
@@ -80,7 +82,8 @@ export function UserRequests({ canReview }) {
   const [page, setPage] = useState(1);
   const [action, setAction] = useState(null);
   const q = { status: status === 'ALL' ? '' : status, page, limit: 25 };
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin', 'requests', q], queryFn: () => api(`/admin/user-requests${toQuery(q)}`), placeholderData: keepPreviousData });
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useQuery({ queryKey: ['admin', 'requests', q], queryFn: () => api(`/admin/user-requests${toQuery(q)}`), placeholderData: keepPreviousData });
+  const busy = useAreaBusy(isPlaceholderData);
 
   return (
     <>
@@ -88,18 +91,14 @@ export function UserRequests({ canReview }) {
       <Tabs value={status} onValueChange={(v) => { setStatus(v); setPage(1); }} className="mb-4 max-w-full overflow-x-auto">
         <TabsList><TabsTrigger value="PENDING_APPROVAL">Pending</TabsTrigger><TabsTrigger value="APPROVED">Approved</TabsTrigger><TabsTrigger value="REJECTED">Rejected</TabsTrigger><TabsTrigger value="ALL">All</TabsTrigger></TabsList>
       </Tabs>
-      <Card className="overflow-hidden">
+      <Card className={`overflow-hidden ${busy}`}>
         {isLoading ? <TableSkeleton cols={6} /> : isError ? <ErrorState error={error} onRetry={refetch} /> : !data.rows.length ? <EmptyState title="No requests" description="New account requests appear here." /> : (
           <>
           <ul className="divide-y md:hidden">
             {data.rows.map((r) => (
               <li key={r.id} className="space-y-2 p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-medium [overflow-wrap:anywhere]">{r.full_name}</div>
-                    <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{r.email}</div>
-                    <div className="text-xs text-muted-foreground">{r.mobile}</div>
-                  </div>
+                  <PersonCell name={r.full_name} sub={r.email}><div className="text-xs text-muted-foreground">{r.mobile}</div></PersonCell>
                   <AccountStatusBadge status={r.status} />
                 </div>
                 <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
@@ -123,7 +122,7 @@ export function UserRequests({ canReview }) {
             <TableBody>
               {data.rows.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell><div className="font-medium">{r.full_name}</div><div className="text-xs text-muted-foreground">{r.email}</div></TableCell>
+                  <TableCell><PersonCell name={r.full_name} sub={r.email} /></TableCell>
                   <TableCell className="text-sm">{r.mobile}</TableCell>
                   <TableCell className="text-sm">{[r.requested_department, r.requested_team].filter(Boolean).join(' / ') || '—'}</TableCell>
                   <TableCell><div className="flex gap-1">{r.requested_websites.map((c) => <WebsiteBadge key={c} code={c} />)}</div></TableCell>

@@ -1,4 +1,5 @@
 'use client';
+import { OtpInput } from '@/components/auth/OtpInput';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -136,7 +137,7 @@ function VerifiedContact({ kind }) {
         {step === 'otp' && (
           <form className="max-w-sm space-y-4" onSubmit={(e) => { e.preventDefault(); verify.mutate(); }}>
             <p className="text-sm text-muted-foreground">Enter the code sent to <span className="font-medium text-foreground">{sent?.[cfg.masked]}</span>.</p>
-            <Field label="Verification code"><Input inputMode="numeric" autoComplete="one-time-code" maxLength={8} autoFocus value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} className="text-center text-lg tracking-[0.4em]" required /></Field>
+            <Field label="Verification code"><OtpInput value={otp} onChange={setOtp} autoFocus /></Field>
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" loading={verify.isPending} disabled={otp.length < 4}>{verify.isPending ? 'Verifying…' : 'Verify and update'}</Button>
               <Button type="button" variant="ghost" onClick={reset}>Cancel</Button>

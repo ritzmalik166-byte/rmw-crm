@@ -1,0 +1,3 @@
+-- More sign-in providers through Firebase Authentication.
+ALTER TABLE sessions MODIFY auth_method ENUM('PASSWORD','PASSWORD_OTP','OTP','GOOGLE','MICROSOFT','LINKEDIN','QR','APPLE','GITHUB','FACEBOOK','YAHOO','TWITTER') NOT NULL;
+ALTER TABLE user_identities MODIFY provider ENUM('GOOGLE','MICROSOFT','LINKEDIN','APPLE','GITHUB','FACEBOOK','YAHOO','TWITTER') NOT NULL;
