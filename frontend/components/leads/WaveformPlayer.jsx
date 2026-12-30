@@ -52,6 +52,9 @@ export function WaveformPlayer({ src, initialDuration, fileName = 'call-recordin
   const [hover, setHover] = useState(null);
   const [speed, setSpeed] = useState(1);
   const [busy, setBusy] = useState(''); // '' | 'download' | 'share'
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0); // bumped by Try again
+  const [audioSrc, setAudioSrc] = useState(null);
   const blobRef = useRef(null);
 
   // The file is fetched with the user's session; reuse it for download / share.
@@ -99,15 +102,28 @@ export function WaveformPlayer({ src, initialDuration, fileName = 'call-recordin
     setBusy('');
   };
 
-  // Fetch and decode the file once to draw its real shape.
+  // Fetch the file once: it is played, drawn, downloaded and shared from the same copy, and a failure can say why.
   useEffect(() => {
     let cancelled = false;
-    setPeaks(null); setState('loading'); setTime(0); setPlaying(false);
+    let objectUrl;
+    blobRef.current = null;
+    setError(''); setAudioSrc(null); setPeaks(null); setState('loading'); setTime(0); setPlaying(false);
     (async () => {
       try {
         const res = await fetch(src, { credentials: 'include' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const buf = await res.arrayBuffer();
+        if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || `Could not load the recording (${res.status})`);
+        const blob = await res.blob();
+        if (cancelled) return;
+        blobRef.current = blob;
+        objectUrl = URL.createObjectURL(blob);
+        setAudioSrc(objectUrl);
+      } catch (e) {
+        if (cancelled) return;
+        setPeaks(fallbackPeaks()); setError(e instanceof TypeError ? 'Network error. Check your connection.' : e.message); setState('error');
+        return;
+      }
+      try {
+        const buf = await blobRef.current.arrayBuffer();
         const Ctx = window.AudioContext || window.webkitAudioContext;
         const ctx = new Ctx();
         const audio = await ctx.decodeAudioData(buf);
@@ -115,15 +131,15 @@ export function WaveformPlayer({ src, initialDuration, fileName = 'call-recordin
         if (cancelled) return;
         setPeaks(peaksFrom(audio));
         setDur((d) => d || audio.duration);
-        setState('ready');
+        setState((v) => (v === 'error' ? v : 'ready'));
       } catch {
         if (cancelled) return;
         setPeaks(fallbackPeaks());
-        setState('ready'); // still playable through the <audio> element
+        setState((v) => (v === 'error' ? v : 'ready')); // still playable through the <audio> element
       }
     })();
-    return () => { cancelled = true; };
-  }, [src]);
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [src, attempt]);
 
   // Animation loop while playing: playhead position and live volume.
   const tick = useCallback(() => {
@@ -213,14 +229,14 @@ export function WaveformPlayer({ src, initialDuration, fileName = 'call-recordin
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <audio
         ref={audioRef}
-        src={src}
+        src={audioSrc || undefined}
         preload="metadata"
         onLoadedMetadata={(e) => { if (Number.isFinite(e.currentTarget.duration)) setDur(e.currentTarget.duration); }}
         onPlay={() => { setPlaying(true); cancelAnimationFrame(rafRef.current); rafRef.current = requestAnimationFrame(tick); }}
         onPause={() => { setPlaying(false); cancelAnimationFrame(rafRef.current); setLevel(0); setLive([0, 0, 0, 0, 0]); }}
         onEnded={() => { setPlaying(false); cancelAnimationFrame(rafRef.current); setLevel(0); setLive([0, 0, 0, 0, 0]); }}
         onTimeUpdate={(e) => { if (!playing) setTime(e.currentTarget.currentTime); }}
-        onError={() => setState('error')}
+        onError={() => { if (audioSrc) { setError('This browser could not play the recording.'); setState('error'); } }}
         className="hidden"
       />
 
@@ -296,7 +312,7 @@ export function WaveformPlayer({ src, initialDuration, fileName = 'call-recordin
               <span key={i} className="w-[3px] rounded-full bg-emerald-500 transition-[height] duration-75" style={{ height: `${playing ? 20 + v * 80 : 20}%` }} />
             ))}
           </span>
-          <span className={cn('font-medium', playing ? 'text-emerald-600' : 'text-slate-400')}>{playing ? 'Playing' : state === 'error' ? 'Recording unavailable' : 'Paused'}</span>
+          <span className={cn('font-medium', playing ? 'text-emerald-600' : 'text-slate-400')}>{playing ? 'Playing' : state === 'error' ? 'Recording unavailable' : state === 'loading' ? 'Loading' : 'Paused'}</span>
         </div>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => skip(-10)} className="rounded-md p-1.5 hover:bg-slate-100" aria-label="Back 10 seconds"><RotateCcw className="h-4 w-4" /></button>
@@ -311,6 +327,12 @@ export function WaveformPlayer({ src, initialDuration, fileName = 'call-recordin
           <button type="button" onClick={cycleSpeed} className="rounded-md px-2 py-1 font-semibold tabular-nums text-slate-700 hover:bg-slate-100" aria-label="Playback speed">{speed}×</button>
         </div>
       </div>
+
+      {state === 'error' && (
+        <p role="alert" className="mt-2 pl-16 text-[12px] text-slate-600">
+          {error} <button type="button" onClick={() => setAttempt((n) => n + 1)} className="font-medium text-[hsl(var(--primary))] hover:underline">Try again</button>
+        </p>
+      )}
     </div>
   );
 }
