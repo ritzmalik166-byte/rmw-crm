@@ -29,6 +29,8 @@ export const limiters = {
   otpSend: make(15 * 60_000, 8),
   otpVerify: make(15 * 60_000, 20),
   sso: make(15 * 60_000, 60),
+  // Set-up devices ask by themselves when the sign-in page opens, and a whole office can share one address.
+  passkey: make(15 * 60_000, 240),
   qrStart: make(15 * 60_000, 60),
   qrDecide: make(15 * 60_000, 40),
   register: make(60 * 60_000, 10),

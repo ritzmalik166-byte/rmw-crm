@@ -25,8 +25,8 @@ r.get('/sso/:provider/start', limiters.sso, h(c.ssoStart));
 r.get('/sso/:provider/callback', limiters.sso, h(c.ssoCallback));
 r.post('/qr/start', limiters.qrStart, h(c.qrStart));
 r.post('/qr/poll', h(c.qrPoll));
-r.post('/passkey/login-options', limiters.sso, h(c.passkeyLoginOptions));
-r.post('/passkey/login', limiters.sso, validate(s.passkey), h(c.passkeyLogin));
+r.post('/passkey/login-options', limiters.passkey, h(c.passkeyLoginOptions));
+r.post('/passkey/login', limiters.passkey, validate(s.passkey), h(c.passkeyLogin));
 
 r.use(authenticate);
 r.post('/qr/info', limiters.qrDecide, validate(s.qrInfo), h(c.qrInfo));
