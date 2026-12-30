@@ -111,6 +111,7 @@ export const admin = {
     fullName: str(150).min(2).optional(), avatar: avatarSchema.optional(), roleId: id.optional(),
     departmentId: optId, teamIds: z.array(id).optional(), websiteIds: z.array(id).optional(), newPassword: passwordSchema.optional(),
     extraPermissions: z.array(z.enum(['lead.channel.client', 'lead.channel.meta'])).optional(),
+    deniedPermissions: z.array(z.enum(['lead.channel.client', 'lead.channel.meta'])).optional(),
   }),
   userStatus: z.object({ status: z.enum(['ACTIVE', 'DISABLED', 'SUSPENDED', 'BLOCKED']), reason: optStr(500) }),
   department: z.object({ name: str(100).min(2), description: optStr(), isActive: z.boolean().optional() }),

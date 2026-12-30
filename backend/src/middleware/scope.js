@@ -1,4 +1,5 @@
 import { forbidden } from '../utils/errors.js';
+import { LEAD_SOURCE_TYPES } from '../config/leadSources.js';
 
 /**
  * Website-level access: the list of website ids the caller may see. Always derived from the DB auth context.
@@ -27,5 +28,13 @@ export function leadVisibilitySql(req, alias = 'l') {
     params.push(user.id);
   }
   if (!ctx.permissions.has('career.view')) parts.push(`NOT ${isCareer(alias)}`);
+  // A channel switched off for this user is hidden everywhere (lists, search, lead page), not only its own tab.
+  const { META, LANDING_PAGE, META_FORM } = LEAD_SOURCE_TYPES;
+  const denied = ctx.deniedPermissions || [];
+  const hidden = [...(denied.includes('lead.channel.meta') ? [META] : []), ...(denied.includes('lead.channel.client') ? [LANDING_PAGE, META_FORM] : [])];
+  if (hidden.length) {
+    parts.push(`COALESCE(${alias}.source_type, '') NOT IN (?)`);
+    params.push(hidden);
+  }
   return { sql: parts.join(' AND '), params };
 }

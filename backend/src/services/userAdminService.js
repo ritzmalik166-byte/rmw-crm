@@ -102,10 +102,10 @@ export const userAdminService = {
     const ctx = await userRepo.loadAuthContext(id);
     const roles = await query('SELECT r.id, r.code, r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ?', [id]);
     const websites = await query('SELECT website_id FROM user_website_access WHERE user_id = ?', [id]);
-    const [extraPermissions, rolePerms] = await Promise.all([userRepo.extraPermissions(id), userRepo.rolePermissions(id)]);
+    const [extraPermissions, rolePerms, deniedPermissions] = await Promise.all([userRepo.extraPermissions(id), userRepo.rolePermissions(id), userRepo.deniedPermissions(id)]);
     return {
       ...user, roles, roleIds: roles.map((r) => r.id), websiteIds: websites.map((w) => w.website_id), teams: ctx.teams, teamIds: ctx.teams.map((t) => t.id),
-      extraPermissions, rolePermissions: USER_GRANTABLE_PERMISSIONS.filter((c) => rolePerms.includes(c)),
+      extraPermissions, deniedPermissions, rolePermissions: USER_GRANTABLE_PERMISSIONS.filter((c) => rolePerms.includes(c)),
     };
   },
 
@@ -128,6 +128,8 @@ export const userAdminService = {
     await assertCanManage(req, id);
     const before = await userAdminService.get(id);
     if (data.roleId) await assertCanGrant(req, [data.roleId]);
+    const channelsOf = async () => { const { permissions } = await userRepo.loadAuthContext(id); return USER_GRANTABLE_PERMISSIONS.filter((c) => permissions.has(c)); };
+    const channelsBefore = await channelsOf();
     if (data.newPassword && !req.auth.ctx.isSuperAdmin) throw forbidden('Only a Super Admin can set a user password', 'PASSWORD_FORBIDDEN');
     const newHash = data.newPassword ? await authService.hashPassword(data.newPassword) : null;
     await transaction(async (conn) => {
@@ -137,10 +139,15 @@ export const userAdminService = {
       if (data.teamIds) await userRepo.setTeams(id, data.teamIds, conn);
       if (newHash) await userRepo.setPassword(id, newHash, conn);
       if (data.extraPermissions) await userRepo.setExtraPermissions(id, data.extraPermissions.filter((c) => USER_GRANTABLE_PERMISSIONS.includes(c)), req.auth.user.id, conn);
+      if (data.deniedPermissions) await userRepo.setDeniedPermissions(id, data.deniedPermissions, req.auth.user.id, conn);
+      // Owner / Super Admin always see every channel, so a denial left from an earlier role is dropped.
+      const [full] = await query("SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.code IN ('OWNER', 'SUPER_ADMIN') LIMIT 1", [id], conn);
+      if (full) await userRepo.setDeniedPermissions(id, [], req.auth.user.id, conn);
     });
-    if (data.extraPermissions) {
-      const added = data.extraPermissions.filter((c) => !before.extraPermissions.includes(c));
-      const removed = before.extraPermissions.filter((c) => !data.extraPermissions.includes(c));
+    if (data.extraPermissions || data.deniedPermissions) {
+      const channelsAfter = await channelsOf();
+      const added = channelsAfter.filter((c) => !channelsBefore.includes(c));
+      const removed = channelsBefore.filter((c) => !channelsAfter.includes(c));
       if (added.length || removed.length) {
         await audit('USER_PERMISSIONS_CHANGED', { actorId: req.auth.user.id, entityType: 'user', entityId: id, req, meta: { added, removed } });
         emitToUser(id, EVENTS.PERMISSIONS_CHANGED, { added, removed });

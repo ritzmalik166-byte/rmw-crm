@@ -13,7 +13,8 @@ import { recordStatusConversion } from './conversionService.js';
 import { LEAD_SOURCE_TYPES } from '../config/leadSources.js';
 import { userRepo } from '../repositories/userRepo.js';
 
-const HAS_PERM_SQL = `SELECT 1 FROM permissions p WHERE p.code = ? AND (
+const HAS_PERM_SQL = `SELECT 1 FROM permissions p WHERE p.code = ?
+  AND NOT EXISTS (SELECT 1 FROM user_permission_denials ud WHERE ud.user_id = u.id AND ud.permission_id = p.id) AND (
   EXISTS (SELECT 1 FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id WHERE ur.user_id = u.id AND rp.permission_id = p.id)
   OR EXISTS (SELECT 1 FROM user_permissions up WHERE up.user_id = u.id AND up.permission_id = p.id))`;
 

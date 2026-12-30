@@ -47,6 +47,8 @@ export const userRepo = {
     );
     const isOwner = roles.some((r) => r.code === 'OWNER');
     const isSuperAdmin = isOwner || roles.some((r) => r.code === 'SUPER_ADMIN');
+    // Channels switched off for this user override their role. Owner / Super Admin can never be limited this way.
+    const denied = isSuperAdmin ? [] : await userRepo.deniedPermissions(userId);
     const websites = isSuperAdmin
       ? await query('SELECT id, code, name FROM websites WHERE is_active = 1 ORDER BY id')
       : await query(
@@ -60,7 +62,8 @@ export const userRepo = {
       roles: roles.map((r) => r.code),
       roleLevel: roles.reduce((m, r) => Math.max(m, r.level), 0),
       // Integrations (Meta and every other channel) are for Owner / Super Admin only, whatever a role was granted.
-      permissions: new Set(perms.map((p) => p.code).filter((c) => isSuperAdmin || !INTEGRATION_PERMISSIONS.includes(c))),
+      permissions: new Set(perms.map((p) => p.code).filter((c) => isSuperAdmin || (!INTEGRATION_PERMISSIONS.includes(c) && !denied.includes(c)))),
+      deniedPermissions: denied,
       isSuperAdmin,
       isOwner,
       websites,
@@ -95,7 +98,22 @@ export const userRepo = {
     }
   },
 
+  /** Permission codes switched off for this user, even if their role has them. */
+  async deniedPermissions(userId, conn) {
+    const rows = await query('SELECT p.code FROM user_permission_denials ud JOIN permissions p ON p.id = ud.permission_id WHERE ud.user_id = ?', [userId], conn);
+    return rows.map((r) => r.code);
+  },
+
+  async setDeniedPermissions(userId, codes, deniedBy, conn) {
+    await query('DELETE FROM user_permission_denials WHERE user_id = ?', [userId], conn);
+    if (codes.length) {
+      await query('INSERT INTO user_permission_denials (user_id, permission_id, denied_by) SELECT ?, id, ? FROM permissions WHERE code IN (?)', [userId, deniedBy, codes], conn);
+    }
+  },
+
+  /** Give one permission to a user; also lifts a denial of it. */
   async addExtraPermission(userId, code, grantedBy, conn) {
+    await query('DELETE ud FROM user_permission_denials ud JOIN permissions p ON p.id = ud.permission_id WHERE ud.user_id = ? AND p.code = ?', [userId, code], conn);
     await query('INSERT IGNORE INTO user_permissions (user_id, permission_id, granted_by) SELECT ?, id, ? FROM permissions WHERE code = ?', [userId, grantedBy, code], conn);
   },
 
