@@ -8,8 +8,6 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import { query, one } from '../../config/db.js';
 import { env } from '../../config/env.js';
 import { LEAD_SOURCE_TYPES } from '../../config/leadSources.js';
@@ -20,6 +18,7 @@ import { loadVisibleLead } from '../../services/leadService.js';
 import { notificationService } from '../../notifications/notificationService.js';
 import { userRepo } from '../../repositories/userRepo.js';
 import { getProvider, providerList } from './providers.js';
+import { MIME, downloadRecording } from './recordingFile.js';
 import {
   resolveConfig, plannedCallTime, inCallingWindow, nextWindowStart, toIndianMobileE164, fillTemplate, retryDelay,
   normalizeAnswers, deriveOutcome, statusFromEnd, profileFor, endedByFrom,
@@ -198,6 +197,7 @@ export async function cancelCall(req, callId) {
 /* ---------------- Sweep: place due calls ---------------- */
 export async function runAiCallSweep() {
   await reconcileFromProvider().catch((e) => logger.warn({ err: e.message }, 'AI call reconcile failed'));
+  await retryRecordings().catch((e) => logger.warn({ err: e.message }, 'Recording retry failed'));
   await query(
     `UPDATE ai_calls SET status = 'FAILED', ended_at = NOW(3), error = 'No result received from the provider within 30 minutes'
      WHERE status IN ('DIALING','IN_PROGRESS') AND updated_at < NOW(3) - INTERVAL 30 MINUTE`,
@@ -327,7 +327,7 @@ export async function handleResult(providerId, r) {
       Object.keys(answers).length ? JSON.stringify(answers) : null, r.recordingUrl ? String(r.recordingUrl).slice(0, 1000) : null,
       r.cost?.amount ?? null, r.cost?.currency ?? null, call.id],
   );
-  if (r.recordingUrl) saveRecording(call.id, r.recordingUrl).catch((e) => logger.warn({ callId: call.id, err: e.message }, 'Recording download failed'));
+  if (r.recordingUrl) saveRecording(call.id).catch((e) => logger.warn({ callId: call.id, err: e.message }, 'Recording download failed'));
   await afterCall({ ...call, status }, { status, outcome, answers, summary: r.summary, endedBy });
   return true;
 }
@@ -435,52 +435,75 @@ export async function refreshFromProvider(callId) {
 
 async function attachRecording(callId, url) {
   await query('UPDATE ai_calls SET recording_url = ? WHERE id = ? AND recording_url IS NULL', [String(url).slice(0, 1000), callId]);
-  saveRecording(callId, url).catch((e) => logger.warn({ callId, err: e.message }, 'Recording download failed'));
+  saveRecording(callId).catch((e) => logger.warn({ callId, err: e.message }, 'Recording download failed'));
 }
 
 /* ---------------- Recordings ---------------- */
 const recordingsDir = () => path.resolve(process.cwd(), env.AI_CALL_RECORDINGS_DIR);
-const EXT = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'webm', 'audio/mp4': 'm4a' };
-const MIME = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', webm: 'audio/webm', m4a: 'audio/mp4' };
-const MAX_BYTES = 100 * 1024 * 1024;
+const RECORDING_FILE = /^call-\d+\.(mp3|wav|ogg|webm|m4a)$/;
 
-async function saveRecording(callId, url) {
-  if (!/^https:\/\//i.test(url)) return;
-  const res = await fetch(url, { signal: AbortSignal.timeout(120_000), redirect: 'follow' });
-  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-  if (Number(res.headers.get('content-length') || 0) > MAX_BYTES) throw new Error('Recording too large');
-  const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-  const ext = EXT[type] || (/\.(mp3|wav|ogg|webm|m4a)(\?|$)/i.exec(url)?.[1]?.toLowerCase()) || 'mp3';
-  await fs.promises.mkdir(recordingsDir(), { recursive: true });
-  const file = `call-${Number(callId)}.${ext}`;
-  const tmp = path.join(recordingsDir(), `${file}.part`);
-  let bytes = 0;
-  const body = Readable.fromWeb(res.body);
-  body.on('data', (chunk) => { bytes += chunk.length; if (bytes > MAX_BYTES) body.destroy(new Error('Recording too large')); });
-  await pipeline(body, fs.createWriteStream(tmp));
-  await fs.promises.rename(tmp, path.join(recordingsDir(), file));
+const saving = new Map(); // callId → download in progress, so a listener and the sweep never fetch the same file twice
+/** Makes sure we hold our own copy. Uses the stored link, then asks the provider for a fresh one if that no longer works. */
+function saveRecording(callId) {
+  const key = Number(callId);
+  if (!saving.has(key)) saving.set(key, downloadCall(key).finally(() => saving.delete(key)));
+  return saving.get(key);
+}
+async function downloadCall(callId) {
+  const call = await one('SELECT id, provider, provider_call_id, recording_url FROM ai_calls WHERE id = ?', [callId]);
+  const provider = call?.provider_call_id ? getProvider(call.provider) : null;
+  const headersFor = provider?.recordingHeaders;
+  let file = null;
+  let failure = new Error('No recording link');
+  if (call?.recording_url) {
+    try { file = await downloadRecording({ url: call.recording_url, callId, dir: recordingsDir(), headersFor }); } catch (err) { failure = err; }
+  }
+  if (!file && provider?.fetchResult && provider.configured()) {
+    const url = (await provider.fetchResult(call.provider_call_id))?.recordingUrl;
+    if (!url) throw failure;
+    file = await downloadRecording({ url, callId, dir: recordingsDir(), headersFor });
+    await query('UPDATE ai_calls SET recording_url = ? WHERE id = ?', [String(url).slice(0, 1000), callId]);
+  }
+  if (!file) throw failure;
   await query('UPDATE ai_calls SET recording_path = ? WHERE id = ?', [file, callId]);
+  return file;
 }
 
-/** Streams a call recording to an authorised user: our copy when we have it, else proxied from the provider. */
+// A download that failed when the call ended is tried again (5 min, 10, 20 … up to 6 times) before the provider's link expires.
+const retries = new Map(); // callId → { n, at }
+async function retryRecordings() {
+  const rows = await query(
+    `SELECT id FROM ai_calls WHERE recording_url IS NOT NULL AND recording_path IS NULL
+       AND ended_at BETWEEN NOW(3) - INTERVAL 7 DAY AND NOW(3) - INTERVAL 2 MINUTE ORDER BY id DESC LIMIT 200`,
+  );
+  const open = new Set(rows.map((r) => r.id));
+  for (const id of retries.keys()) if (!open.has(id)) retries.delete(id);
+  const due = rows.filter(({ id }) => { const t = retries.get(id); return !t || (t.n < 6 && t.at <= Date.now()); }).slice(0, 5);
+  for (const { id } of due) {
+    const n = (retries.get(id)?.n || 0) + 1;
+    retries.set(id, { n, at: Date.now() + 5 * 60_000 * 2 ** (n - 1) });
+    // Not awaited: a slow download must not hold up placing calls.
+    saveRecording(id).catch((e) => logger.warn({ callId: id, attempt: n, err: e.message }, 'Recording download failed'));
+  }
+}
+
+/** Streams a call recording to an authorised user from our copy, fetching that copy first when it is missing. */
 export async function streamRecording(req, res, callId) {
   const call = await one('SELECT id, lead_id, recording_path, recording_url FROM ai_calls WHERE id = ?', [callId]);
   if (!call) throw notFound('Call not found');
   await loadVisibleLead(req, call.lead_id);
-  if (call.recording_path && /^call-\d+\.(mp3|wav|ogg|webm|m4a)$/.test(call.recording_path)) {
-    const abs = path.join(recordingsDir(), call.recording_path);
-    if (fs.existsSync(abs)) {
-      res.setHeader('Cache-Control', 'private, max-age=3600');
-      return res.sendFile(abs, { headers: { 'Content-Type': MIME[path.extname(abs).slice(1)] || 'audio/mpeg' } });
+  let file = RECORDING_FILE.test(call.recording_path || '') ? call.recording_path : null;
+  if (!file || !fs.existsSync(path.join(recordingsDir(), file))) {
+    if (!call.recording_url && !call.recording_path) throw notFound('No recording for this call');
+    try {
+      file = await saveRecording(callId);
+    } catch (err) {
+      logger.warn({ callId, err: err.message }, 'Recording could not be fetched for playback');
+      throw notFound('Could not get this recording from the calling provider. It may have been deleted there.', 'RECORDING_UNAVAILABLE');
     }
   }
-  if (!call.recording_url || !/^https:\/\//i.test(call.recording_url)) throw notFound('No recording for this call');
-  const up = await fetch(call.recording_url, { signal: AbortSignal.timeout(60_000) });
-  if (!up.ok || !up.body) throw notFound('The provider no longer has this recording');
-  res.setHeader('Content-Type', up.headers.get('content-type') || 'audio/mpeg');
-  res.setHeader('Cache-Control', 'private, max-age=300');
-  await pipeline(Readable.fromWeb(up.body), res);
-  return undefined;
+  res.setHeader('Cache-Control', 'private, max-age=3600');
+  return res.sendFile(path.join(recordingsDir(), file), { headers: { 'Content-Type': MIME[path.extname(file).slice(1)] } });
 }
 
 /* ---------------- Reads ---------------- */

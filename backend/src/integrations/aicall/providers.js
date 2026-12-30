@@ -95,6 +95,10 @@ const bolna = {
     if (!id) throw new Error('Bolna did not return an execution id');
     return { providerCallId: String(id) };
   },
+  /** Bolna's own recording links need our API key (401 without it). The key goes to Bolna's API and nowhere else. */
+  recordingHeaders(url) {
+    try { return new URL(url).origin === 'https://api.bolna.ai' ? { Authorization: `Bearer ${env.BOLNA_API_KEY}` } : {}; } catch { return {}; }
+  },
   /** Pulls an execution from Bolna's API (GET /executions/{id}) and normalises it like a webhook. */
   async fetchResult(executionId) {
     const res = await fetch(`https://api.bolna.ai/executions/${encodeURIComponent(executionId)}`, {
