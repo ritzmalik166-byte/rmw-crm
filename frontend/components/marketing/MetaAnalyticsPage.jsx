@@ -91,10 +91,10 @@ export function MetaAnalyticsPage({ integrationsHref }) {
                     <div className="h-56 sm:h-64" role="img" aria-label="Bar chart of Meta leads per day">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={data.byDay} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barCategoryGap="20%">
-                          <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                          <XAxis dataKey="day" tickFormatter={(d) => formatDate(d).slice(0, 6)} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} minTickGap={16} />
-                          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                          <Tooltip content={<DayTooltip />} cursor={{ fill: '#f1f5f9' }} />
+                          <CartesianGrid vertical={false} stroke="var(--grid)" />
+                          <XAxis dataKey="day" tickFormatter={(d) => formatDate(d).slice(0, 6)} tick={{ fontSize: 11, fill: 'var(--axis)' }} axisLine={false} tickLine={false} minTickGap={16} />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--axis)' }} axisLine={false} tickLine={false} />
+                          <Tooltip content={<DayTooltip />} cursor={{ fill: 'var(--tint)' }} />
                           <Bar dataKey="total" fill="#257de0" maxBarSize={28} radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>

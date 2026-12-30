@@ -96,7 +96,7 @@ function PersonRow({ call, active, onClick }) {
             {call.outcome_label && <Badge variant={OUTCOME_VARIANT[call.outcome] || 'secondary'} className="shrink-0 text-[10.5px]">{call.outcome_label}</Badge>}
           </span>
         </span>
-        <ChevronRight className={cn('h-4 w-4 shrink-0 text-slate-300', active && 'text-[hsl(var(--primary))]')} />
+        <ChevronRight className={cn('h-4 w-4 shrink-0 text-slate-300', active && 'text-primary')} />
       </button>
     </li>
   );
@@ -176,7 +176,7 @@ function CallDetail({ call }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             {call.transcript ? (
               <button type="button" onClick={() => setShowTranscript((v) => !v)} aria-expanded={showTranscript}
-                className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[hsl(var(--primary))] hover:underline">
+                className="inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:underline">
                 <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', showTranscript && 'rotate-180')} />{showTranscript ? 'Hide transcript' : 'Show transcript'}
               </button>
             ) : <span />}

@@ -58,7 +58,7 @@ export function RolesManager() {
                   <TableCell className="font-mono text-xs">{r.code}{!!r.is_system && <Badge variant="outline" className="ml-2">system</Badge>}</TableCell>
                   <TableCell>{r.level}</TableCell>
                   <TableCell>{r.user_count}</TableCell>
-                  <TableCell className="min-w-[150px]"><span className="text-sm tabular-nums"><span className="font-semibold text-slate-900">{parsePerms(r.permissions).length}</span>{perms?.length ? <span className="text-slate-500"> of {perms.length}</span> : null}</span>{perms?.length ? <span className="mt-1 block h-1.5 max-w-[160px] rounded-full bg-[#edf1f7]"><span className="block h-full rounded-full bg-[#257de0]" style={{ width: `${Math.min(100, (parsePerms(r.permissions).length / perms.length) * 100)}%` }} /></span> : null}</TableCell>
+                  <TableCell className="min-w-[150px]"><span className="text-sm tabular-nums"><span className="font-semibold text-slate-900">{parsePerms(r.permissions).length}</span>{perms?.length ? <span className="text-slate-500"> of {perms.length}</span> : null}</span>{perms?.length ? <span className="mt-1 block h-1.5 max-w-[160px] rounded-full bg-tint"><span className="block h-full rounded-full bg-[#257de0]" style={{ width: `${Math.min(100, (parsePerms(r.permissions).length / perms.length) * 100)}%` }} /></span> : null}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

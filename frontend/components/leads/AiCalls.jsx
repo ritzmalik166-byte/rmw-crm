@@ -125,7 +125,7 @@ export function CallItem({ call, onCancel, cancelling }) {
       )}
       {call.transcript && (
         <div className="mt-2">
-          <button type="button" onClick={() => setShowTranscript((v) => !v)} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[hsl(var(--primary))] hover:underline" aria-expanded={showTranscript}>
+          <button type="button" onClick={() => setShowTranscript((v) => !v)} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:underline" aria-expanded={showTranscript}>
             <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', showTranscript && 'rotate-180')} />{showTranscript ? 'Hide transcript' : 'Show transcript'}
           </button>
           {showTranscript && <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 font-sans text-[12.5px] leading-relaxed text-slate-700">{call.transcript}</pre>}
@@ -169,7 +169,7 @@ export function AiCallsPanel({ leadId, hasPhone }) {
       <CardContent className="space-y-4 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[hsl(var(--primary))] ring-1 ring-slate-200"><Bot className="h-[18px] w-[18px]" /></span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-primary ring-1 ring-slate-200"><Bot className="h-[18px] w-[18px]" /></span>
             <div className="min-w-0">
               <p className="text-[13.5px] font-semibold text-slate-800">AI calling agent</p>
               <p className="text-[12px] text-slate-500">{why || 'Calls the customer, asks the project questions and saves the answers here.'}</p>

@@ -185,7 +185,7 @@ function Preview({ kind, d = {}, name }) {
     ),
   }[kind] || null;
   return (
-    <div key={kind} className="vu-swap flex h-[min(62vh,560px)] overflow-hidden rounded-xl border border-slate-200 bg-[#f6f8fc] shadow-sm">
+    <div key={kind} className="vu-swap flex h-[min(62vh,560px)] overflow-hidden rounded-xl border border-slate-200 bg-tint-soft shadow-sm">
       <div className="w-12 shrink-0 space-y-2 bg-[#0b1734] p-2">{[0, 1, 2, 3, 4].map((i) => <div key={i} className={`h-2 rounded ${i === 0 ? 'bg-blue-500' : 'bg-white/20'}`} />)}</div>
       <div className="min-w-0 flex-1">{body}</div>
     </div>

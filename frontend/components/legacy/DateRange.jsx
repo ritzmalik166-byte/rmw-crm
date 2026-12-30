@@ -46,13 +46,13 @@ export function DateRangeFilter({ value, onChange, className }) {
             key={k}
             type="button"
             onClick={() => { setCustomOpen(false); onChange({ preset: k, ...p.get() }); }}
-            className={cn('rounded-lg px-2.5 py-1 text-[12px] font-medium transition', value.preset === k ? 'bg-[hsl(213_70%_96%)] text-[hsl(var(--primary))] shadow-[inset_0_0_0_1px_hsl(213_60%_86%)]' : 'text-slate-600 hover:bg-slate-50')}
+            className={cn('rounded-lg px-2.5 py-1 text-[12px] font-medium transition', value.preset === k ? 'bg-[color:var(--hb-97)] text-primary shadow-[inset_0_0_0_1px_hsl(213_60%_86%)]' : 'text-slate-600 hover:bg-slate-50')}
           >{p.label}</button>
         ))}
         <button
           type="button"
           onClick={() => setCustomOpen((o) => !o)}
-          className={cn('inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] font-medium transition', value.preset === 'custom' || customOpen ? 'bg-[hsl(213_70%_96%)] text-[hsl(var(--primary))] shadow-[inset_0_0_0_1px_hsl(213_60%_86%)]' : 'text-slate-600 hover:bg-slate-50')}
+          className={cn('inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] font-medium transition', value.preset === 'custom' || customOpen ? 'bg-[color:var(--hb-97)] text-primary shadow-[inset_0_0_0_1px_hsl(213_60%_86%)]' : 'text-slate-600 hover:bg-slate-50')}
         ><CalendarDays className="h-3.5 w-3.5" />{value.preset === 'custom' ? rangeLabel(value) : 'Custom'}</button>
       </div>
       {customOpen && (

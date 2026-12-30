@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fingerprint, Smartphone, Mail, ShieldCheck } from 'lucide-react';
 import { api, apiMessage } from '@/lib/api';
-import { passkeyMessage, passkeyName, passkeySignIn, passkeySupported } from '@/lib/passkey';
+import { passkeyHint, passkeyMessage, passkeyName, passkeySignIn, passkeySupported } from '@/lib/passkey';
 import { firebaseMessage, firebaseSignIn, loadFirebase } from '@/lib/firebaseLogin';
 import { AuthCard, FormError, Notice, PasswordInput, MobileInput, IconInput, mobileOk, emailOk } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
@@ -148,8 +148,10 @@ function LoginInner() {
   const [otpInfo, setOtpInfo] = useState(null);
   const [error, setError] = useState('');
   const [signedOutReason, setSignedOutReason] = useState('');
+  const signedOutRef = useRef(false);
+  const touched = useRef(false);
   useEffect(() => {
-    try { const m = sessionStorage.getItem('crm:signedOutReason'); if (m) { setSignedOutReason(m); sessionStorage.removeItem('crm:signedOutReason'); } } catch { /* storage blocked */ }
+    try { const m = sessionStorage.getItem('crm:signedOutReason'); if (m) { signedOutRef.current = true; setSignedOutReason(m); sessionStorage.removeItem('crm:signedOutReason'); } } catch { /* storage blocked */ }
   }, []);
   const [failures, setFailures] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -175,9 +177,52 @@ function LoginInner() {
   const [passkeyBusy, setPasskeyBusy] = useState(false);
   useEffect(() => { passkeySupported().then((ok) => setPasskey(ok ? passkeyName() : null)); }, []);
   const loginPasskey = async () => {
-    setError(''); setPasskeyBusy(true);
+    setError(''); setAutoNote(''); setPasskeyBusy(true);
     try { await done(await passkeySignIn()); } catch (e) { setError(passkeyMessage(e)); setPasskeyBusy(false); }
   };
+
+  /*
+   * On opening: go straight in if still signed in. Otherwise, on a device that is set up, ask for the face / fingerprint
+   * without waiting for a tap. Not after "Log out", nor when signed out by another device (the two would keep replacing
+   * each other). Browsers that insist on a tap (some Safari versions) leave the button ready.
+   */
+  const opened = useRef(false);
+  const [autoNote, setAutoNote] = useState('');
+  useEffect(() => {
+    if (!cfg || opened.current || params.get('sso') || params.get('ssoError')) return undefined;
+    let onFocus;
+    const start = async () => {
+      opened.current = true;
+      let leftOnPurpose = false;
+      let replaced = false;
+      try {
+        leftOnPurpose = sessionStorage.getItem('crm:loggedOut') === '1';
+        sessionStorage.removeItem('crm:loggedOut');
+      } catch { /* storage blocked */ }
+      try {
+        await api('/auth/me');
+        await qc.invalidateQueries({ queryKey: ['me'] });
+        router.replace(safeNext(params.get('next')));
+        return;
+      } catch (e) {
+        if (e.errorCode === 'SESSION_REPLACED') { replaced = true; setSignedOutReason(e.message); }
+        else if (e.status !== 401) return;
+      }
+      const hint = passkeyHint();
+      if (leftOnPurpose || replaced || signedOutRef.current || !cfg.passkeys || !hint || hint === 'no' || !(await passkeySupported())) return;
+      const ask = async () => {
+        if (touched.current) return; // already signing in another way
+        setPasskeyBusy(true);
+        try { await done(await passkeySignIn({ auto: true })); } catch (e) {
+          setPasskeyBusy(false);
+          if (e?.name) setAutoNote(e.errorCode ? passkeyMessage(e) : `To use ${passkeyName()}, choose it below. Or sign in another way.`);
+        }
+      };
+      if (document.hasFocus()) ask(); else { onFocus = ask; window.addEventListener('focus', ask, { once: true }); }
+    };
+    const t = setTimeout(start, 0);
+    return () => { clearTimeout(t); if (onFocus) window.removeEventListener('focus', onFocus); };
+  }, [cfg]); // eslint-disable-line react-hooks/exhaustive-deps
   const doneAfterOtp = async (r) => {
     const p = passkey && cfg?.passkeys ? await api('/auth/passkeys').catch(() => null) : null;
     await done(r, p?.available && !p.keys.some((k) => k.thisDevice));
@@ -258,6 +303,7 @@ function LoginInner() {
         : params.get('next') && <Notice tone="info" className="mb-4">Your session ended. Sign in to continue where you left off.</Notice>}
       {newAccount && <NewAccountPopup who={newAccount} onCancel={() => { setNewAccount(null); setSocialBusy(null); }} />}
       <FormError message={error} />
+      {autoNote && !error && <Notice tone="info" className="mb-4">{autoNote}</Notice>}
       {failures >= 2 && mode === 'password' && (
         <Notice tone="warning" className="mt-3">Having trouble? <Link href="/forgot-password" className="font-medium underline">Reset your password</Link>. Repeated failed attempts may lock the account for a while.</Notice>
       )}
@@ -269,7 +315,7 @@ function LoginInner() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="password" className="text-[13px] font-semibold text-slate-700">Password</Label>
-            <PasswordInput withIcon id="password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus={Boolean(email)} />
+            <PasswordInput withIcon id="password" placeholder="Enter your password" value={password} onChange={(e) => { touched.current = true; setPassword(e.target.value); }} required autoFocus={Boolean(email)} />
           </div>
           <div className="flex items-center justify-between gap-3">
             <label className="flex cursor-pointer items-center gap-2 text-[13.5px] text-slate-600">
@@ -294,12 +340,12 @@ function LoginInner() {
           <p className="mb-2.5 text-[13.5px] font-semibold text-slate-600">Sign in using</p>
           {usePasskey && (
             <button type="button" onClick={loginPasskey} disabled={passkeyBusy} aria-busy={passkeyBusy} className="mb-2.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-[13.5px] font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60">
-              <Fingerprint className="h-[18px] w-[18px] text-[#2464d4]" />{passkeyBusy ? 'Waiting for your device…' : passkey}
+              <Fingerprint className="h-[18px] w-[18px] text-brand" />{passkeyBusy ? 'Waiting for your device…' : passkey}
             </button>
           )}
           <div className={providers.length ? 'grid grid-cols-2 gap-2.5' : 'flex'}>
             {otpEnabled && (
-              <button type="button" onClick={() => switchMode(mode === 'otp' ? 'password' : 'otp')} className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#eef2f9] px-4 text-[13.5px] font-semibold text-slate-700 hover:bg-[#e2e9f5]">
+              <button type="button" onClick={() => switchMode(mode === 'otp' ? 'password' : 'otp')} className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-tint px-4 text-[13.5px] font-semibold text-slate-700 hover:bg-tint-blue">
                 {mode === 'otp' ? <><Mail className="h-4 w-4" />Email and password</> : <><Smartphone className="h-4 w-4" />Mobile OTP</>}
               </button>
             )}

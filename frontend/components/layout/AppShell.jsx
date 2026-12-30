@@ -1,4 +1,5 @@
 'use client';
+import { Logo } from '@/components/ui/logo';
 import { useUiVersion, useUiLevel } from '@/lib/useUiVersion';
 import { LiveBridge, LiveChip } from '@/components/live/Live';
 import { LegacyAreaShell } from '@/components/legacy/AppShell';
@@ -6,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Palette, Bell, LogOut, Menu, Settings, ShieldCheck, LayoutGrid, Briefcase, X, Loader2, ShieldAlert, Home, Users2, CalendarClock, Search, SunMedium, ChevronDown, CheckCheck, Sparkles, PanelLeftClose, PanelLeftOpen, ChevronRight, Check, ArrowLeft, Crown } from 'lucide-react';
+import { Palette, Bell, LogOut, Menu, Settings, ShieldCheck, LayoutGrid, Briefcase, X, Loader2, ShieldAlert, Home, Users2, CalendarClock, Search, ChevronDown, CheckCheck, Sparkles, PanelLeftClose, PanelLeftOpen, ChevronRight, Check, ArrowLeft, Crown } from 'lucide-react';
 import { RoleBadge } from '@/components/ui/badge';
 import { ActivityLoader } from '@/components/layout/ActivityLoader';
 import { AckReminder } from '@/components/leads/AckReminder';
@@ -19,6 +20,7 @@ import { cn, timeAgo } from '@/lib/utils';
 import { useNewBadges, clearNew } from '@/lib/newLeadBadges';
 import { Button } from '@/components/ui/button';
 import { ProfileMenu } from '@/components/layout/ProfileMenu';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { AppearanceDialog } from '@/components/layout/AppearanceDialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/controls';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -56,7 +58,7 @@ function Brand({ href, collapsed = false }) {
   return (
     <Link href={href} title={collapsed ? 'RMW CRM' : undefined} data-collapsed={collapsed || undefined} className={cn('brand-link flex items-center gap-3 pb-5 pt-6 [@media(max-height:760px)]:pb-3 [@media(max-height:760px)]:pt-4', collapsed ? 'justify-center px-0' : 'px-5')}>
       {/* 3.0: full logo on white. 2.0 and the collapsed rail: the R mark. */}
-      {!collapsed && <img src="/rmw-crm-logo.png" alt="RMW CRM · Ritz Media World" className="brand-wordmark hidden h-10 w-auto object-contain" />}
+      {!collapsed && <span className="brand-wordmark hidden"><Logo className="h-10" /></span>}
       <span className={cn('brand-mark flex h-12 w-12 shrink-0 items-center justify-center', collapsed && '!flex')}>
         <img src="/rmw-mark.png" alt="Ritz Media World" className="h-full w-full object-contain drop-shadow-[0_4px_10px_rgb(0_0_0/0.35)]" />
       </span>
@@ -266,7 +268,7 @@ function MobileSearch({ onNavigate }) {
       {open && (
         <form onSubmit={submit} role="search"
           className="crm-fade absolute inset-x-0 bottom-0 z-10 flex h-14 items-center gap-2 bg-white px-3 shadow-[0_4px_16px_-12px_rgb(16_24_40/0.25)] sm:px-5 md:h-[4.25rem] lg:hidden">
-          <button type="button" onClick={close} aria-label="Close search" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#475569] hover:!bg-slate-100 hover:!text-[#0f172a]">
+          <button type="button" onClick={close} aria-label="Close search" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-soft hover:!bg-slate-100 hover:!text-ink">
             <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
           </button>
           <input
@@ -279,7 +281,7 @@ function MobileSearch({ onNavigate }) {
             onBlur={() => { if (!q.trim()) setOpen(false); }}
             placeholder="Search leads, names, phone, ID…"
             aria-label="Search leads"
-            className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[16px] text-[#0f172a] outline-none placeholder:text-slate-400 focus:border-[hsl(var(--primary)/0.5)] focus:bg-white"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[16px] text-ink outline-none placeholder:text-slate-400 focus:border-[hsl(var(--primary)/0.5)] focus:bg-white"
           />
         </form>
       )}
@@ -617,13 +619,14 @@ function Shell({ area, nav, children }) {
             <div className={cn('flex shrink-0 items-center gap-1 sm:gap-2', level >= 3 ? 'ml-auto lg:ml-0' : 'ml-auto')}>
               {level >= 3 && me?.areas?.crm && <LiveChip />}
               {me?.areas?.crm && <MobileSearch onNavigate={(href) => href !== pathname && setPendingHref(href)} />}
+              <ThemeToggle className="text-slate-600 hover:bg-white hover:text-slate-900" />
               <button type="button" onClick={() => setAppearanceOpen(true)} aria-label="Appearance" title="Appearance"
                 className="hidden h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-[0_1px_2px_rgb(16_24_40/0.06)] sm:flex">
-                <SunMedium className="h-[20px] w-[20px]" strokeWidth={1.9} />
+                <Palette className="h-[20px] w-[20px]" strokeWidth={1.9} />
               </button>
               {me?.areas?.crm && !me?.pro && (
                 <Link href="/crm/upgrade" onClick={navigate('/crm/upgrade')} title="Upgrade to Pro"
-                  className="flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 px-3 text-sm font-semibold text-slate-900 shadow-sm hover:from-amber-300 hover:to-amber-400">
+                  className="flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 px-3 text-sm font-semibold text-[#0f172a] shadow-sm hover:from-amber-300 hover:to-amber-400">
                   <Crown className="h-4 w-4" /><span className="hidden sm:inline">Get Pro</span>
                 </Link>
               )}
@@ -762,7 +765,7 @@ function AreaShellV2({ area, nav, children }) {
   if (loggingOut && !me) {
     return (
       <div role="status" className="flex min-h-[calc(100dvh/var(--zoom,1))] flex-col items-center justify-center p-6 text-center">
-        <img src="/rmw-crm-logo.png" alt="RMW CRM · Ritz Media World" className="h-12 w-auto object-contain" />
+        <Logo className="h-12" />
         <Loader2 className="mt-7 h-6 w-6 animate-spin text-primary" />
         <p className="mt-3 text-[15px] font-semibold text-slate-900">Signing you out…</p>
         <p className="mt-1 text-[13px] text-slate-500">Taking you back to the sign-in page.</p>

@@ -32,7 +32,7 @@ const ICONS = { danger: Trash2, warning: AlertTriangle, default: HelpCircle, log
 const TONE = {
   danger: { chip: 'bg-red-50 text-red-600 ring-red-100', glow: 'from-red-100/70', button: 'destructive' },
   warning: { chip: 'bg-amber-50 text-amber-600 ring-amber-100', glow: 'from-amber-100/70', button: 'default' },
-  default: { chip: 'bg-[hsl(var(--accent))] text-[hsl(var(--primary))] ring-[hsl(var(--ring)/0.15)]', glow: 'from-[hsl(var(--accent))]', button: 'default' },
+  default: { chip: 'bg-[hsl(var(--accent))] text-primary ring-[hsl(var(--ring)/0.15)]', glow: 'from-[hsl(var(--accent))]', button: 'default' },
 };
 
 export function ConfirmHost() {

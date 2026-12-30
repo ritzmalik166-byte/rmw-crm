@@ -38,11 +38,11 @@ function collect(children, group = null, out = []) {
   return out;
 }
 
-const triggerBase = 'flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[linear-gradient(180deg,hsl(214_30%_98%),#fff)] px-3 text-left text-[16px] shadow-[inset_0_1px_2px_rgba(16,24,40,0.05)] transition-[border-color,box-shadow,background] hover:border-slate-300 focus-visible:border-[hsl(var(--ring))] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[hsl(var(--ring)/0.18)] disabled:cursor-not-allowed disabled:opacity-50 lg:h-8 lg:px-2.5 lg:text-[13px]';
+const triggerBase = 'flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[linear-gradient(180deg,var(--tint-soft),var(--surface))] px-3 text-left text-[16px] shadow-[inset_0_1px_2px_rgba(16,24,40,0.05)] transition-[border-color,box-shadow,background] hover:border-slate-300 focus-visible:border-[hsl(var(--ring))] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[hsl(var(--ring)/0.18)] disabled:cursor-not-allowed disabled:opacity-50 lg:h-8 lg:px-2.5 lg:text-[13px]';
 
 /** Filter-chip trigger: compact pill that sizes to its content and tints blue while a filter is applied. */
 const triggerFilter = 'inline-flex h-9 w-auto max-w-full items-center gap-1.5 rounded-lg border border-slate-200 bg-white pl-2.5 pr-2 text-left text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgb(16_24_40/0.05)] transition-[border-color,box-shadow,background,color] hover:border-slate-300 hover:bg-slate-50 focus-visible:border-[hsl(var(--ring))] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[hsl(var(--ring)/0.18)] disabled:cursor-not-allowed disabled:opacity-50 lg:h-8';
-const triggerFilterActive = 'border-[hsl(var(--primary)/0.35)] bg-[hsl(var(--primary)/0.06)] text-[hsl(var(--primary))] hover:border-[hsl(var(--primary)/0.5)] hover:bg-[hsl(var(--primary)/0.09)]';
+const triggerFilterActive = 'border-[hsl(var(--primary)/0.35)] bg-[hsl(var(--primary)/0.06)] text-primary hover:border-[hsl(var(--primary)/0.5)] hover:bg-[hsl(var(--primary)/0.09)]';
 
 /** Status colour names (lib/utils STATUS_COLORS) → dot colours. Raw CSS colours pass through. */
 const DOT = { blue: '#3b82f6', sky: '#0ea5e9', violet: '#8b5cf6', amber: '#f59e0b', indigo: '#6366f1', green: '#10b981', slate: '#94a3b8', red: '#ef4444' };
@@ -235,7 +235,7 @@ export const Select = React.forwardRef(function Select(
                 className={cn(
                   'flex min-h-[40px] cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-[14.5px] lg:min-h-[34px] lg:py-1.5 lg:text-[13.5px]',
                   i === active && 'bg-slate-100',
-                  it.value === '' ? 'text-slate-500' : isSel ? 'font-semibold text-[hsl(var(--primary))]' : 'text-slate-800',
+                  it.value === '' ? 'text-slate-500' : isSel ? 'font-semibold text-primary' : 'text-slate-800',
                   it.disabled && 'cursor-not-allowed opacity-40',
                 )}
               >
@@ -268,7 +268,7 @@ export const Select = React.forwardRef(function Select(
       >
         {isFilter ? (
           <>
-            {Icon && <Icon className={cn('h-3.5 w-3.5 shrink-0', filterOn ? 'text-[hsl(var(--primary))]' : 'text-slate-400')} aria-hidden />}
+            {Icon && <Icon className={cn('h-3.5 w-3.5 shrink-0', filterOn ? 'text-primary' : 'text-slate-400')} aria-hidden />}
             {filterOn || !chipLabel ? (
               <span className="flex min-w-0 items-center gap-1.5">
                 {chipLabel && <span className="shrink-0 font-normal text-[hsl(var(--primary)/0.75)]">{chipLabel}:</span>}

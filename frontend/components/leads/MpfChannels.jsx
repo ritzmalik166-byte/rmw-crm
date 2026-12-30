@@ -38,7 +38,7 @@ function ChannelHeader({ channel, tab, tabs, standalone = false, eyebrow = null 
       <div className="flex items-center gap-3 px-4 pb-3 pt-3">
         {!standalone && (
           <Link href={pathname} aria-label="Back to MPF Leads" title="Back to MPF Leads"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 sm:h-8 sm:w-8 hover:bg-slate-50 hover:text-[hsl(var(--primary))]">
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 sm:h-8 sm:w-8 hover:bg-slate-50 hover:text-primary">
             <ArrowLeft className="h-4 w-4" />
           </Link>
         )}
@@ -54,10 +54,10 @@ function ChannelHeader({ channel, tab, tabs, standalone = false, eyebrow = null 
           {tabs.map((t) => (
             <Link key={t.key} href={t.href} scroll={false} aria-current={tab === t.key ? 'page' : undefined}
               className={cn('flex min-h-[44px] shrink-0 snap-start items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] font-medium transition',
-                tab === t.key ? 'border-[hsl(var(--primary))] text-[hsl(var(--primary))]' : 'border-transparent text-slate-500 hover:text-slate-800')}>
+                tab === t.key ? 'border-[hsl(var(--primary))] text-primary' : 'border-transparent text-slate-500 hover:text-slate-800')}>
               <t.icon className="h-4 w-4" />{t.label}
               {t.count != null && (
-                <span className={cn('rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums', tab === t.key ? 'bg-[hsl(213_70%_94%)] text-[hsl(var(--primary))]' : 'bg-slate-100 text-slate-600')}>{t.count}</span>
+                <span className={cn('rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums', tab === t.key ? 'bg-[color:var(--hb-94)] text-primary' : 'bg-slate-100 text-slate-600')}>{t.count}</span>
               )}
             </Link>
           ))}
@@ -269,7 +269,7 @@ function MetaAdFilters({ pageId, formId }) {
         {AD_LEVELS.map((l) => <AdLevelPicker key={l.key} label={l.label} items={data[l.facet] || []} value={sel[l.key]} onChange={(v) => set(l, v)} />)}
       </div>
       {any && (
-        <button type="button" onClick={() => set({ key: 'metaCampaign', clears: ['adSet', 'ad'] }, '')} className="mt-1.5 text-[12px] font-medium text-[hsl(var(--primary))] hover:underline">Clear campaign filters</button>
+        <button type="button" onClick={() => set({ key: 'metaCampaign', clears: ['adSet', 'ad'] }, '')} className="mt-1.5 text-[12px] font-medium text-primary hover:underline">Clear campaign filters</button>
       )}
     </div>
   );

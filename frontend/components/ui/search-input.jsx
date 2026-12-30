@@ -33,7 +33,7 @@ export const SearchInput = forwardRef(function SearchInput(
         className,
       )}
     >
-      <Search className="pointer-events-none ml-3 h-4 w-4 shrink-0 text-slate-400 transition-colors group-focus-within:text-[hsl(var(--primary))]" aria-hidden />
+      <Search className="pointer-events-none ml-3 h-4 w-4 shrink-0 text-slate-400 transition-colors group-focus-within:text-primary" aria-hidden />
       <input
         ref={inputRef}
         type="search"

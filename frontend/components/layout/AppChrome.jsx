@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'sonner';
+import { useIsDark } from '@/lib/preferences';
 
 /** True below the `lg` breakpoint (phones and small tablets), where the app uses its mobile chrome. */
 export function useIsMobile(query = '(max-width: 1023px)') {
@@ -21,8 +22,10 @@ export function useIsMobile(query = '(max-width: 1023px)') {
  */
 export function AppToaster() {
   const mobile = useIsMobile('(max-width: 1023px)');
+  const dark = useIsDark();
   return (
     <Toaster
+      theme={dark ? 'dark' : 'light'}
       richColors
       closeButton
       position={mobile ? 'bottom-center' : 'top-right'}

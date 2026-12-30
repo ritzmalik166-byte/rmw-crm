@@ -1,4 +1,5 @@
 'use client';
+import { setPasskeyHint } from '@/lib/passkey';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -19,7 +20,7 @@ function Passkeys() {
   const { data } = useQuery({ queryKey: ['passkeys'], queryFn: () => api('/auth/passkeys') });
   const remove = useMutation({
     mutationFn: (id) => api(`/auth/passkeys/${id}`, { method: 'DELETE' }),
-    onSuccess: () => { toast.success('Removed'); qc.invalidateQueries({ queryKey: ['passkeys'] }); },
+    onSuccess: (_, id) => { if (data?.keys.find((k) => k.id === id)?.thisDevice) setPasskeyHint('no'); toast.success('Removed'); qc.invalidateQueries({ queryKey: ['passkeys'] }); },
     onError: (e) => toast.error(apiMessage(e)),
   });
   if (!data?.available) return null;

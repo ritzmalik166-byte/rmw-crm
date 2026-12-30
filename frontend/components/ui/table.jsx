@@ -25,7 +25,7 @@ const Table = React.forwardRef(({ className, stickyFirstColumn = false, wrapperC
   </>
 ));
 Table.displayName = 'Table';
-const TableHeader = React.forwardRef(({ className, ...props }, ref) => <thead ref={ref} className={cn('sticky top-0 z-[1] bg-gradient-to-b from-slate-50 to-[hsl(214_28%_95%)] backdrop-blur [&_tr]:border-b', className)} {...props} />);
+const TableHeader = React.forwardRef(({ className, ...props }, ref) => <thead ref={ref} className={cn('sticky top-0 z-[1] bg-gradient-to-b from-slate-50 to-[color:var(--hb-94)] backdrop-blur [&_tr]:border-b', className)} {...props} />);
 TableHeader.displayName = 'TableHeader';
 const TableBody = React.forwardRef(({ className, ...props }, ref) => <tbody ref={ref} className={cn('[&_tr:last-child]:border-0', className)} {...props} />);
 TableBody.displayName = 'TableBody';

@@ -18,10 +18,10 @@ const CHANNELS = [
   { key: 'website', label: 'Website / App', color: '#00b894' },
   { key: 'client', label: 'Client', color: '#6a4ce2', perm: 'lead.channel.client' },
 ];
-const HEAT = ['#f1f4f9', '#d6e6fa', '#a9cbf4', '#73a9ec', '#257de0', '#17569f'];
+const HEAT = ['var(--heat-0)', 'var(--heat-1)', 'var(--heat-2)', '#73a9ec', '#257de0', '#17569f'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SLOTS = ['12am', '3am', '6am', '9am', '12pm', '3pm', '6pm', '9pm'];
-const AXIS = { fontSize: 11, fill: '#64748b' };
+const AXIS = { fontSize: 11, fill: 'var(--axis)' };
 const nf = (n) => Number(n || 0).toLocaleString('en-IN');
 const share = (n, t) => (t ? `${((n / t) * 100).toFixed(n && n / t < 0.1 ? 1 : 0)}%` : '0%');
 const bucketLabel = (b, long) => {
@@ -87,11 +87,11 @@ export function Trend({ data, channels, table, converted = true }) {
       <div className="h-[244px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 6, right: 4, left: -14, bottom: 0 }} barCategoryGap="22%" accessibilityLayer>
-            <CartesianGrid vertical={false} stroke="#e9edf4" />
+            <CartesianGrid vertical={false} stroke="var(--grid)" />
             <XAxis dataKey="bucket" tickFormatter={(b) => bucketLabel(b)} tick={AXIS} axisLine={false} tickLine={false} minTickGap={18} />
             <YAxis allowDecimals={false} tickFormatter={nf} tick={AXIS} axisLine={false} tickLine={false} />
             <Tooltip content={<TrendTip channels={channels} />} cursor={{ fill: 'rgb(37 125 224 / .06)' }} />
-            {channels.map((c, i) => <Bar key={c.key} dataKey={c.key} stackId="a" fill={c.color} stroke="#fff" strokeWidth={1} maxBarSize={24} radius={i === channels.length - 1 ? [4, 4, 0, 0] : 0} animationDuration={500} />)}
+            {channels.map((c, i) => <Bar key={c.key} dataKey={c.key} stackId="a" fill={c.color} stroke="var(--surface)" strokeWidth={1} maxBarSize={24} radius={i === channels.length - 1 ? [4, 4, 0, 0] : 0} animationDuration={500} />)}
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -132,7 +132,7 @@ export function RankBars({ rows, href, empty }) {
         const body = (
           <>
             <span className="flex items-baseline justify-between gap-3 text-[12.5px]"><span className="truncate text-slate-700 group-hover:text-primary">{r.name}</span><span className="font-semibold tabular-nums text-slate-900">{nf(r.total)}</span></span>
-            <span className="mt-1.5 block h-2 rounded-full bg-[#edf1f7]"><span className="block h-full rounded-full bg-[#257de0] transition-[width] duration-700" style={{ width: `${Math.max(r.total ? 1.5 : 0, (r.total / max) * 100)}%` }} /></span>
+            <span className="mt-1.5 block h-2 rounded-full bg-tint"><span className="block h-full rounded-full bg-[#257de0] transition-[width] duration-700" style={{ width: `${Math.max(r.total ? 1.5 : 0, (r.total / max) * 100)}%` }} /></span>
           </>
         );
         const tip = `${r.name}: ${nf(r.total)} leads (${share(r.total, sum)})${r.converted === undefined ? '' : `, ${nf(r.converted)} converted`}`;

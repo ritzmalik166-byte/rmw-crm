@@ -57,7 +57,7 @@ function Row({ label, value, mono, href }) {
       <dt className="text-slate-500">{label}</dt>
       <dd className={cn('min-w-0 break-words text-slate-800', mono && 'font-mono text-xs')}>
         {!value ? <span className="text-slate-400">—</span>
-          : isUrl ? <a href={value} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 text-[hsl(var(--primary))] hover:underline"><span className="truncate">{String(value).replace(/^https?:\/\/(www\.)?/, '')}</span><ExternalLink className="h-3 w-3 shrink-0" /></a>
+          : isUrl ? <a href={value} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 text-primary hover:underline"><span className="truncate">{String(value).replace(/^https?:\/\/(www\.)?/, '')}</span><ExternalLink className="h-3 w-3 shrink-0" /></a>
           : value}
       </dd>
     </div>
@@ -68,7 +68,7 @@ function ContactRow({ icon: Icon, href, value, label, external, children }) {
   const inner = <><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500"><Icon className="h-4 w-4" /></span><span className="min-w-0 flex-1 break-all">{value}</span></>;
   return (
     <div className="group flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-slate-50">
-      {href ? <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} className="flex min-w-0 flex-1 items-center gap-3 text-slate-800 hover:text-[hsl(var(--primary))]">{inner}</a> : <div className="flex min-w-0 flex-1 items-center gap-3 text-slate-800">{inner}</div>}
+      {href ? <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} className="flex min-w-0 flex-1 items-center gap-3 text-slate-800 hover:text-primary">{inner}</a> : <div className="flex min-w-0 flex-1 items-center gap-3 text-slate-800">{inner}</div>}
       {children}
       {label && <CopyButton value={value} label={label} />}
     </div>
@@ -160,7 +160,7 @@ function StatusStepper({ statuses, current, onPick, disabled }) {
                 className={cn(
                   'flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition',
                   active ? 'border-[hsl(var(--primary))] bg-[hsl(var(--primary))] text-white shadow-sm'
-                    : past ? 'border-[hsl(213_60%_85%)] bg-[hsl(213_70%_96%)] text-[hsl(var(--primary))] hover:bg-[hsl(213_70%_92%)]'
+                    : past ? 'border-[hsl(213_60%_85%)] bg-[color:var(--hb-97)] text-primary hover:bg-[color:var(--hb-94)]'
                       : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
                   disabled && !active && 'cursor-not-allowed opacity-60',
                 )}
@@ -243,7 +243,7 @@ function FollowupForm({ leadId, onDone }) {
         <span className="mr-1 text-[12px] font-medium text-slate-500">Quick pick:</span>
         {QUICK_SLOTS.map(([label, fn]) => (
           <button key={label} type="button" onClick={() => { const d = fn(); setDate(localDate(d)); setTime(localTime(d)); }}
-            className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[12px] text-slate-700 hover:border-[hsl(var(--primary))] hover:text-[hsl(var(--primary))]">{label}</button>
+            className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[12px] text-slate-700 hover:border-[hsl(var(--primary))] hover:text-primary">{label}</button>
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
@@ -320,7 +320,7 @@ export function LegacyLeadDetail({ params }) {
       <div className="panel overflow-hidden">
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2 text-[12px] text-slate-500">
           <div className="flex min-w-0 items-center gap-1.5">
-            <Link href={backHref} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-slate-100 hover:text-[hsl(var(--primary))]"><ArrowLeft className="h-3.5 w-3.5" />{backLabel}</Link>
+            <Link href={backHref} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-slate-100 hover:text-primary"><ArrowLeft className="h-3.5 w-3.5" />{backLabel}</Link>
             <span className="text-slate-300">/</span>
             <button type="button" onClick={() => copy(lead.external_lead_id, 'Lead ID copied')} className="truncate rounded-md px-1.5 py-0.5 font-mono hover:bg-slate-100" title="Copy lead ID">{lead.external_lead_id}</button>
           </div>
@@ -604,7 +604,7 @@ export function LegacyLeadDetail({ params }) {
 
 function Count({ n, alert }) {
   if (!n) return null;
-  return <span className={cn('ml-1.5 rounded-full px-1.5 py-px text-[10px] font-semibold', alert ? 'bg-red-100 text-red-700' : 'bg-slate-200/80 text-slate-600 group-data-[state=active]:bg-[hsl(213_70%_94%)] group-data-[state=active]:text-[hsl(var(--primary))]')}>{n}</span>;
+  return <span className={cn('ml-1.5 rounded-full px-1.5 py-px text-[10px] font-semibold', alert ? 'bg-red-100 text-red-700' : 'bg-slate-200/80 text-slate-600 group-data-[state=active]:bg-[color:var(--hb-94)] group-data-[state=active]:text-primary')}>{n}</span>;
 }
 
 function NoteComposer({ user, note, setNote, onSubmit, pending, compact }) {

@@ -32,7 +32,7 @@ function DashLeadRow({ l, showOwner = true }) {
         <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[12px] font-semibold text-white shadow-sm ring-2 ring-white', AVATAR_TONE[ch])}>{initials(l.name)}</span>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="truncate text-[13.5px] font-semibold text-slate-900 group-hover:text-[hsl(var(--primary))]">{l.name || 'Unnamed lead'}</p>
+            <p className="truncate text-[13.5px] font-semibold text-slate-900 group-hover:text-primary">{l.name || 'Unnamed lead'}</p>
             <span className="shrink-0 text-[11px] tabular-nums text-slate-400" title={formatDate(l.external_created_at || l.created_at)}>{timeAgo(l.external_created_at || l.created_at)}</span>
           </div>
           <div className="mt-1 flex min-w-0 items-center gap-2">
@@ -60,7 +60,7 @@ function Panel({ title, action, children, className }) {
 
 /** One palette for every metric: same meaning → same colour everywhere on the page. */
 const TONES = {
-  neutral: { bar: 'bg-[hsl(var(--primary))]', chip: 'bg-[hsl(213_60%_94%)] text-[hsl(var(--primary))]', num: 'text-slate-900' },
+  neutral: { bar: 'bg-[hsl(var(--primary))]', chip: 'bg-[color:var(--hb-94)] text-primary', num: 'text-slate-900' },
   info: { bar: 'bg-blue-500', chip: 'bg-blue-50 text-blue-600', num: 'text-blue-700' },
   warn: { bar: 'bg-amber-500', chip: 'bg-amber-50 text-amber-600', num: 'text-amber-700' },
   danger: { bar: 'bg-red-500', chip: 'bg-red-50 text-red-600', num: 'text-red-700' },
@@ -103,7 +103,7 @@ function HomeIntegrations() {
   const pages = s?.connection?.pages || [];
   const connected = s && !['NOT_CONNECTED', 'NOT_CONFIGURED'].includes(s.state);
   return (
-    <Panel title="Integrations" action={<Link href="/crm/integrations" className="text-[12px] font-medium text-[hsl(var(--primary))] hover:underline">Manage</Link>}>
+    <Panel title="Integrations" action={<Link href="/crm/integrations" className="text-[12px] font-medium text-primary hover:underline">Manage</Link>}>
       <div className="flex flex-wrap items-center gap-3 p-3">
         <Link href="/crm/integrations" className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border p-2.5 hover:bg-slate-50">
           <MetaMark className="h-6 w-6 shrink-0" />
@@ -170,7 +170,7 @@ export function LegacyDashboard() {
         <p className="text-[12px] text-slate-500">Showing leads received <span className="font-semibold text-slate-700">{label.toLowerCase().startsWith('last') || label === 'This month' ? label.toLowerCase() : label === 'Today' || label === 'Yesterday' ? label.toLowerCase() : `on ${label}`}</span>. Follow-up figures are always live.</p>
       </div>
 
-      <Panel title={`Pipeline register · ${label}`} action={<Link href={`/crm/leads${toQuery(rq)}`} className="text-[12px] font-medium text-[hsl(var(--primary))] hover:underline">Open all leads</Link>}>
+      <Panel title={`Pipeline register · ${label}`} action={<Link href={`/crm/leads${toQuery(rq)}`} className="text-[12px] font-medium text-primary hover:underline">Open all leads</Link>}>
         {/* Phones: one card per pipeline */}
         <ul className="divide-y divide-slate-100 md:hidden">
           {PIPELINE_ORDER.map((k) => {
@@ -200,7 +200,7 @@ export function LegacyDashboard() {
         </ul>
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-[13px]">
-            <thead className="bg-[hsl(214_25%_96%)] text-[11px] uppercase tracking-wide text-slate-600">
+            <thead className="bg-[color:var(--hb-97)] text-[11px] uppercase tracking-wide text-slate-600">
               <tr>
                 <th className="px-3 py-2 text-left font-semibold">Pipeline</th>
                 {['Leads', 'New', 'Received today', 'Unassigned', 'Overdue follow-ups', 'Converted', 'Conversion'].map((h) => <th key={h} className="px-3 py-2 text-right font-semibold">{h}</th>)}
@@ -211,8 +211,8 @@ export function LegacyDashboard() {
               {PIPELINE_ORDER.map((k) => {
                 const c = counts[k] || {};
                 return (
-                  <tr key={k} className="hover:bg-[hsl(213_60%_97%)]">
-                    <td className="px-3 py-2"><Link href={`/crm/pipeline/${k}`} className="flex items-center gap-2 font-semibold text-[hsl(var(--primary))] hover:underline"><PipelineLogo src={PIPELINES[k].logo} className="h-5 w-5" />{PIPELINES[k].title}</Link></td>
+                  <tr key={k} className="hover:bg-[color:var(--hb-97)]">
+                    <td className="px-3 py-2"><Link href={`/crm/pipeline/${k}`} className="flex items-center gap-2 font-semibold text-primary hover:underline"><PipelineLogo src={PIPELINES[k].logo} className="h-5 w-5" />{PIPELINES[k].title}</Link></td>
                     <td className="px-3 py-2 text-right tabular-nums font-medium">{c.total ?? '—'}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{c.new_leads ? <Link className="rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100" href={`/crm/pipeline/${k}?view=new`}>{c.new_leads}</Link> : 0}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{c.today ?? 0}</td>
@@ -244,7 +244,7 @@ export function LegacyDashboard() {
         <div>
           <h2 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">
             <MetaMark className="h-3.5 w-3.5" />Meta leads · {label}
-            <Link href="/crm/meta" className="ml-auto text-[12px] font-medium normal-case tracking-normal text-[hsl(var(--primary))] hover:underline">Open Meta leads</Link>
+            <Link href="/crm/meta" className="ml-auto text-[12px] font-medium normal-case tracking-normal text-primary hover:underline">Open Meta leads</Link>
           </h2>
           {(() => {
             const m = PIPELINE_ORDER.reduce((a, k) => {
@@ -292,7 +292,7 @@ export function LegacyDashboard() {
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Panel title={`Leads received · ${label}`} action={<Link href={`/crm/leads${toQuery({ ...rq, ...(recvCh !== 'all' ? { channel: recvCh } : {}) })}`} className="text-[12px] font-medium text-[hsl(var(--primary))] hover:underline">View all{received?.meta?.total ? ` ${received.meta.total}` : ''}</Link>}>
+        <Panel title={`Leads received · ${label}`} action={<Link href={`/crm/leads${toQuery({ ...rq, ...(recvCh !== 'all' ? { channel: recvCh } : {}) })}`} className="text-[12px] font-medium text-primary hover:underline">View all{received?.meta?.total ? ` ${received.meta.total}` : ''}</Link>}>
           <div role="tablist" aria-label="Lead source" className="flex gap-1 overflow-x-auto border-b border-slate-100 bg-slate-50/50 px-3 py-2">
             {recvChannels.map(([k, t]) => (
               <button key={k} type="button" role="tab" aria-selected={recvCh === k} onClick={() => setRecvCh(k)}
@@ -309,7 +309,7 @@ export function LegacyDashboard() {
           )}
         </Panel>
 
-        <Panel title={`My leads · ${label}`} action={<Link href={`/crm/leads${toQuery({ view: 'mine', ...rq })}`} className="text-[12px] font-medium text-[hsl(var(--primary))] hover:underline">View all</Link>}>
+        <Panel title={`My leads · ${label}`} action={<Link href={`/crm/leads${toQuery({ view: 'mine', ...rq })}`} className="text-[12px] font-medium text-primary hover:underline">View all</Link>}>
           {mine.recent.length === 0 ? <EmptyState title="No leads assigned to you in this period" description="Leads assigned to you will show up here." /> : (
             <ul className="divide-y divide-slate-100">
               {mine.recent.map((l) => <DashLeadRow key={l.id} l={l} showOwner={false} />)}
@@ -318,7 +318,7 @@ export function LegacyDashboard() {
         </Panel>
 
         {canMeta && (
-          <Panel title={`Meta lead forms · ${label}`} action={<Link href="/crm/meta?tab=forms" className="text-[12px] font-medium text-[hsl(var(--primary))] hover:underline">All forms</Link>}>
+          <Panel title={`Meta lead forms · ${label}`} action={<Link href="/crm/meta?tab=forms" className="text-[12px] font-medium text-primary hover:underline">All forms</Link>}>
             <MetaLeadFormsList compact limit={8} params={rq} />
           </Panel>
         )}
@@ -327,7 +327,7 @@ export function LegacyDashboard() {
           <Panel title="Team performance">
             {team.teamPerformance.length === 0 ? <EmptyState title="No assigned leads yet" /> : (
               <table className="w-full text-[13px]">
-                <thead className="bg-[hsl(214_25%_96%)] text-[11px] uppercase tracking-wide text-slate-600"><tr><th className="px-3 py-1.5 text-left font-semibold">Owner</th><th className="px-3 py-1.5 text-right font-semibold">Assigned</th><th className="px-3 py-1.5 text-right font-semibold">Open</th><th className="px-3 py-1.5 text-right font-semibold">Converted</th><th className="px-3 py-1.5 text-right font-semibold">Rate</th></tr></thead>
+                <thead className="bg-[color:var(--hb-97)] text-[11px] uppercase tracking-wide text-slate-600"><tr><th className="px-3 py-1.5 text-left font-semibold">Owner</th><th className="px-3 py-1.5 text-right font-semibold">Assigned</th><th className="px-3 py-1.5 text-right font-semibold">Open</th><th className="px-3 py-1.5 text-right font-semibold">Converted</th><th className="px-3 py-1.5 text-right font-semibold">Rate</th></tr></thead>
                 <tbody className="divide-y">
                   {team.teamPerformance.map((u) => (
                     <tr key={u.id}><td className="px-3 py-1.5">{u.full_name}</td><td className="px-3 py-1.5 text-right tabular-nums">{u.assigned}</td><td className="px-3 py-1.5 text-right tabular-nums">{u.open_leads}</td><td className="px-3 py-1.5 text-right tabular-nums">{u.converted}</td><td className="px-3 py-1.5 text-right tabular-nums text-slate-500">{u.assigned ? `${((u.converted / u.assigned) * 100).toFixed(0)}%` : '—'}</td></tr>
@@ -338,7 +338,7 @@ export function LegacyDashboard() {
           </Panel>
         ) : (
           <Panel title="Follow-ups">
-            <p className="p-3 text-[13px] text-slate-600">You have {mine.followups.upcoming} upcoming follow-up(s). <Link className="font-medium text-[hsl(var(--primary))] underline" href="/crm/followups">Open follow-ups</Link></p>
+            <p className="p-3 text-[13px] text-slate-600">You have {mine.followups.upcoming} upcoming follow-up(s). <Link className="font-medium text-primary underline" href="/crm/followups">Open follow-ups</Link></p>
           </Panel>
         )}
       </div>
@@ -348,7 +348,7 @@ export function LegacyDashboard() {
           <ul className="divide-y">
             {activity.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 px-3 py-1.5 text-[13px]">
-                <span className="min-w-0 truncate"><span className="font-medium">{a.actor || 'System'}</span> <span className="text-slate-500">· {titleCase(a.type)} ·</span> <Link className="text-[hsl(var(--primary))] hover:underline" href={`/crm/leads/${a.lead_id}`}>{a.lead_name || a.external_lead_id}</Link></span>
+                <span className="min-w-0 truncate"><span className="font-medium">{a.actor || 'System'}</span> <span className="text-slate-500">· {titleCase(a.type)} ·</span> <Link className="text-primary hover:underline" href={`/crm/leads/${a.lead_id}`}>{a.lead_name || a.external_lead_id}</Link></span>
                 <span className="shrink-0 text-[11px] text-slate-500">{timeAgo(a.created_at)}</span>
               </li>
             ))}

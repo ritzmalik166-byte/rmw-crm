@@ -119,7 +119,7 @@ export default function CompleteProfilePage() {
         </form>
       ) : (
         <form onSubmit={submit} className={cn('space-y-5', error && 'mt-5')} noValidate>
-          <div className="rounded-lg border border-slate-200 bg-[#f7f9fc] p-5">
+          <div className="rounded-lg border border-slate-200 bg-tint-soft p-5">
             <AvatarUploader src={avatar} name={name} onChange={(v) => { setAvatar(v); setError(''); }} />
           </div>
           <label className="flex items-start gap-2.5 text-[13.5px] leading-snug text-slate-700">

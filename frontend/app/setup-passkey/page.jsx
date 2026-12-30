@@ -54,7 +54,7 @@ function SetupPasskey() {
 
   if (step === 'done') {
     return (
-      <AuthCard title="You're all set" description={`Next time, choose “${name}” on the sign-in page.`}>
+      <AuthCard title="You're all set" description={`Next time you need to sign in, this device asks for ${name} by itself.`}>
         <p className="flex items-start gap-3 text-[14px] text-slate-600"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />You won&apos;t need a password or a mobile code on this device. You can remove it any time under Security &amp; devices.</p>
         <Button className="mt-6 h-12 w-full text-[15px] font-semibold" onClick={leave}>Continue</Button>
       </AuthCard>
@@ -87,8 +87,8 @@ function SetupPasskey() {
     <AuthCard title="Sign in faster next time" description={`Use ${name} on this device instead of a password and mobile code.`}>
       <FormError message={error} />
       <div className={error ? 'mt-5' : ''}>
-        <div className="flex items-center gap-3.5 rounded-lg border border-slate-200 bg-[#f7f9fc] p-4">
-          <Fingerprint className="h-7 w-7 shrink-0 text-[#2464d4]" strokeWidth={1.7} />
+        <div className="flex items-center gap-3.5 rounded-lg border border-slate-200 bg-tint-soft p-4">
+          <Fingerprint className="h-7 w-7 shrink-0 text-brand" strokeWidth={1.7} />
           <div className="min-w-0"><p className="text-[14px] font-semibold text-slate-900">{name}</p><p className="text-[13px] text-slate-500">Your device will ask you to confirm once.</p></div>
         </div>
         <p className="mt-4 text-[13px] leading-relaxed text-slate-500">Your face and fingerprint stay on your device. The CRM never receives or stores them.</p>

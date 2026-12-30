@@ -49,7 +49,7 @@ export function TeamTable({ rows }) {
                   <div className="flex items-center gap-3">
                     <UserAvatar src={u.avatar} name={u.full_name} />
                     <div className="min-w-[110px] flex-1"><p className="font-medium text-slate-800 [overflow-wrap:anywhere]">{u.full_name}</p>
-                      <span className="mt-1.5 block h-1.5 max-w-[220px] rounded-full bg-[#edf1f7]"><span className="block h-full rounded-full bg-[#257de0]" style={{ width: `${(total / max) * 100}%` }} /></span></div>
+                      <span className="mt-1.5 block h-1.5 max-w-[220px] rounded-full bg-tint"><span className="block h-full rounded-full bg-[#257de0]" style={{ width: `${(total / max) * 100}%` }} /></span></div>
                   </div>
                 </td>
                 <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-900">{num(total)}</td>

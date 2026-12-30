@@ -34,7 +34,7 @@ export function NewAccountPopup({ who, onCancel }) {
     <Dialog open onOpenChange={(v) => { if (!v && !gone.current) onCancel(); }}>
       <DialogContent className="new-acct max-w-md bg-white" onInteractOutside={(e) => e.preventDefault()} onOpenAutoFocus={(e) => { e.preventDefault(); goRef.current?.focus(); }}>
         <DialogHeader className="pr-8 text-left">
-          <DialogTitle className="text-[#18213d]">No account found</DialogTitle>
+          <DialogTitle className="text-ink">No account found</DialogTitle>
           <DialogDescription className="text-[14px] leading-relaxed">
             <span className="font-medium text-slate-900 [overflow-wrap:anywhere]">{who.email}</span> doesn&apos;t have a CRM account yet. You can set one up now with this {who.provider} account.
           </DialogDescription>

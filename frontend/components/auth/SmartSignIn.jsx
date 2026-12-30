@@ -63,7 +63,7 @@ export function SmartSignIn({ onDone, onBack }) {
   return (
     <div className="text-center">
       <FormError message={error} />
-      <div className="relative mx-auto mt-1 h-[212px] w-[212px] overflow-hidden rounded-2xl border-[3px] border-[#1b2547] bg-white p-1.5">
+      <div className="relative mx-auto mt-1 h-[212px] w-[212px] overflow-hidden rounded-2xl border-[3px] border-[#1b2547] bg-[#fff] p-1.5">
         {req && <QrCode value={req.url} />}
         {state === 'waiting' && <span aria-hidden className="qr-scan absolute inset-x-3 h-[2px] rounded-full bg-[#e5a53c] shadow-[0_0_10px_2px_rgb(229_165_60/0.5)]" />}
         {state === 'loading' && <span className="absolute inset-0 m-auto h-9 w-9 animate-spin rounded-full border-[3px] border-blue-100 border-t-blue-600" />}
@@ -87,7 +87,7 @@ export function SmartSignIn({ onDone, onBack }) {
           {local && <p className="mx-auto mt-2 max-w-[300px] text-[12px] text-amber-700">You are on localhost, which a phone cannot open. Test this on the live address.</p>}
         </div>
       )}
-      <button type="button" onClick={onBack} className="mt-5 text-[14px] font-semibold text-[#2464d4] hover:underline">Sign in with email or mobile instead</button>
+      <button type="button" onClick={onBack} className="mt-5 text-[14px] font-semibold text-brand hover:underline">Sign in with email or mobile instead</button>
     </div>
   );
 }

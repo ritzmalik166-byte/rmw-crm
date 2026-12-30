@@ -1,4 +1,6 @@
 'use client';
+import { Logo } from '@/components/ui/logo';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, Eye, EyeOff, WifiOff, Check, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -40,16 +42,16 @@ function OfflineNotice() {
 
 /* ── Right-hand panel: three short tips with small line drawings ── */
 const art = { fill: 'none', stroke: '#2464d4', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' };
-const Blob = () => <path d="M120 12c48-4 88 26 90 72 2 40-22 50-28 78-6 26-48 32-82 24-40-8-76-26-80-70C16 66 66 16 120 12Z" fill="#eef4fe" />;
+const Blob = () => <path d="M120 12c48-4 88 26 90 72 2 40-22 50-28 78-6 26-48 32-82 24-40-8-76-26-80-70C16 66 66 16 120 12Z" fill="var(--art-blob)" />;
 const Spark = ({ x, y }) => <path d={`M${x} ${y - 5}v10M${x - 5} ${y}h10`} stroke="#e5a53c" strokeWidth="1.8" strokeLinecap="round" />;
 
 const SLIDES = [
   { key: 'live', title: 'Leads arrive live', text: 'Meta, website and client enquiries land in one place, the moment they come in.',
-    svg: <><Blob /><g {...art}><rect x="52" y="52" width="136" height="92" rx="8" fill="#fff" /><path d="M52 72h136M62 62h.01M70 62h.01M78 62h.01" /><path d="M66 128V108M86 128V96M106 128v-26M126 128V88" strokeWidth="9" stroke="#2464d4" strokeLinecap="butt" /><path d="M146 88h30M146 100h22M146 112h28" stroke="#a9c4f0" /></g><g className="auth-float"><rect x="136" y="122" width="78" height="34" rx="8" fill="#1b2547" /><circle cx="152" cy="139" r="7" fill="#e5a53c" /><path d="M166 135h36M166 144h24" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /></g><Spark x={40} y={48} /><Spark x={204} y={60} /></> },
+    svg: <><Blob /><g {...art}><rect x="52" y="52" width="136" height="92" rx="8" fill="var(--surface)" /><path d="M52 72h136M62 62h.01M70 62h.01M78 62h.01" /><path d="M66 128V108M86 128V96M106 128v-26M126 128V88" strokeWidth="9" stroke="#2464d4" strokeLinecap="butt" /><path d="M146 88h30M146 100h22M146 112h28" stroke="#a9c4f0" /></g><g className="auth-float"><rect x="136" y="122" width="78" height="34" rx="8" fill="#1b2547" /><circle cx="152" cy="139" r="7" fill="#e5a53c" /><path d="M166 135h36M166 144h24" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /></g><Spark x={40} y={48} /><Spark x={204} y={60} /></> },
   { key: 'safe', title: 'Every new device is checked', text: 'Signing in somewhere new always needs a code sent to your registered mobile.',
-    svg: <><Blob /><g {...art}><rect x="84" y="34" width="72" height="134" rx="12" fill="#fff" /><path d="M112 44h16" /></g><g className="auth-float"><path d="M120 70l26 9v19c0 17-11 27-26 33-15-6-26-16-26-33V79l26-9Z" fill="#2464d4" /><path d="m109 100 8 8 15-16" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" /></g><g fill="#fff" stroke="#e5a53c" strokeWidth="1.8"><rect x="94" y="142" width="11" height="14" rx="3" /><rect x="108" y="142" width="11" height="14" rx="3" /><rect x="122" y="142" width="11" height="14" rx="3" /><rect x="136" y="142" width="11" height="14" rx="3" /></g><Spark x={58} y={70} /><Spark x={186} y={118} /></> },
+    svg: <><Blob /><g {...art}><rect x="84" y="34" width="72" height="134" rx="12" fill="var(--surface)" /><path d="M112 44h16" /></g><g className="auth-float"><path d="M120 70l26 9v19c0 17-11 27-26 33-15-6-26-16-26-33V79l26-9Z" fill="#2464d4" /><path d="m109 100 8 8 15-16" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" /></g><g fill="var(--surface)" stroke="#e5a53c" strokeWidth="1.8"><rect x="94" y="142" width="11" height="14" rx="3" /><rect x="108" y="142" width="11" height="14" rx="3" /><rect x="122" y="142" width="11" height="14" rx="3" /><rect x="136" y="142" width="11" height="14" rx="3" /></g><Spark x={58} y={70} /><Spark x={186} y={118} /></> },
   { key: 'team', title: 'One workspace, four businesses', text: 'My Property Fact, Ritz Media World, Contenaissance and Creative Thinks Media.', brands: true,
-    svg: <><Blob /><g stroke="#a9c4f0" strokeWidth="1.6"><path d="M120 100 72 62M120 100l50-36M120 100l-46 42M120 100l48 42" /></g><circle cx="120" cy="100" r="25" fill="#1b2547" /><path d="M110 107c0-6 4-9 10-9s10 3 10 9M120 94a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z" fill="none" stroke="#e5a53c" strokeWidth="2.4" strokeLinecap="round" />{[[68, 58], [174, 60], [70, 146], [172, 146]].map(([x, y]) => <g key={x + y} className="auth-float"><circle cx={x} cy={y} r="18" fill="#fff" stroke="#2464d4" strokeWidth="1.6" /></g>)}</> },
+    svg: <><Blob /><g stroke="#a9c4f0" strokeWidth="1.6"><path d="M120 100 72 62M120 100l50-36M120 100l-46 42M120 100l48 42" /></g><circle cx="120" cy="100" r="25" fill="#1b2547" /><path d="M110 107c0-6 4-9 10-9s10 3 10 9M120 94a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z" fill="none" stroke="#e5a53c" strokeWidth="2.4" strokeLinecap="round" />{[[68, 58], [174, 60], [70, 146], [172, 146]].map(([x, y]) => <g key={x + y} className="auth-float"><circle cx={x} cy={y} r="18" fill="var(--surface)" stroke="#2464d4" strokeWidth="1.6" /></g>)}</> },
 ];
 
 function Tips() {
@@ -79,7 +81,7 @@ function Tips() {
 }
 
 /** Page background: large pale facets, echoing the shutter blades in the RMW logo. */
-const Facets = () => (
+export const Facets = () => (
   <svg className="auth-facets" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden>
     <path d="M0 0h560L250 360 0 180Z" fill="#e9edf5" /><path d="M560 0h470L620 420 250 360Z" fill="#f6f8fb" /><path d="M1030 0h410v300L980 520 620 420Z" fill="#eaeef6" />
     <path d="M0 180l250 180-60 330L0 900Z" fill="#f7f9fc" /><path d="M250 360l370 60-90 480H0l190-210Z" fill="#edf1f7" /><path d="M620 420l360 100 90 380H530Z" fill="#f8fafc" /><path d="M980 520l460-220v600h-370Z" fill="#e6ebf4" />
@@ -100,7 +102,7 @@ export function AuthCard({ title, description, children, footer, solo = false, b
         <div className={cn('auth-card grid w-full overflow-hidden rounded-xl', rail ? 'max-w-[640px] lg:max-w-[1240px] lg:grid-cols-[288px_minmax(0,1fr)]' : solo ? 'max-w-[440px]' : 'max-w-[460px] lg:max-w-[1000px] lg:grid-cols-[1.12fr_1fr]')}>
           {rail && (
             <div className="auth-rail flex min-w-0 flex-col px-6 pt-8 sm:px-10 lg:px-8 lg:py-9">
-              <img src="/rmw-crm-logo.png" alt="RMW CRM · Ritz Media World" className="h-11 w-auto self-start object-contain" />
+              <Link href="/" className="inline-block w-fit" title="About RMW CRM"><Logo /></Link>
               <h1 className="mt-6 text-[24px] font-semibold leading-tight tracking-[-0.02em]">{title}</h1>
               {description && <p className="mt-2 text-[14px] leading-relaxed text-slate-500">{description}</p>}
               <div className="mt-7 hidden flex-1 flex-col lg:flex">{rail}</div>
@@ -110,7 +112,7 @@ export function AuthCard({ title, description, children, footer, solo = false, b
           <div className={cn('min-w-0 px-6', rail ? 'pb-8 sm:px-10 lg:px-9 lg:py-8' : 'py-8 sm:px-11 sm:py-10')}>
             {!rail && <>
               <header className="flex min-h-[44px] items-center justify-between gap-3">
-                <img src="/rmw-crm-logo.png" alt="RMW CRM · Ritz Media World" className="h-11 w-auto object-contain" />
+                <Link href="/" className="inline-block w-fit" title="About RMW CRM"><Logo /></Link>
                 {badge}
               </header>
               <h1 className="mt-7 text-[24px] font-semibold tracking-[-0.02em]">{title}</h1>

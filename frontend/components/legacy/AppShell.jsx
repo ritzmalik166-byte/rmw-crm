@@ -1,4 +1,5 @@
 'use client';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -167,8 +168,8 @@ function BottomTabs({ area, items, home, pathname, onNavigate, onMenu }) {
           const active = isActive(t);
           return (
             <li key={t.href} className="flex-1">
-              <Link href={t.href} onClick={onNavigate(t.href)} className={cn('relative flex h-[54px] flex-col items-center justify-center gap-1 text-[11px] font-semibold md:h-[60px] md:text-[12.5px] transition-colors active:scale-95', active ? 'text-[hsl(var(--primary))]' : 'text-slate-500')}>
-                <span className={cn('relative flex h-7 w-12 md:h-8 md:w-16 items-center justify-center rounded-full transition-colors', active && 'bg-[hsl(213_70%_94%)]')}>
+              <Link href={t.href} onClick={onNavigate(t.href)} className={cn('relative flex h-[54px] flex-col items-center justify-center gap-1 text-[11px] font-semibold md:h-[60px] md:text-[12.5px] transition-colors active:scale-95', active ? 'text-primary' : 'text-slate-500')}>
+                <span className={cn('relative flex h-7 w-12 md:h-8 md:w-16 items-center justify-center rounded-full transition-colors', active && 'bg-[color:var(--hb-94)]')}>
                   <t.icon className={cn('h-[20px] w-[20px] md:h-[23px] md:w-[23px]', active && 'stroke-[2.4]')} />
                   {t.badge > 0 && <span className="absolute -top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-bold text-white ring-2 ring-white">{t.badge > 99 ? '99+' : t.badge}</span>}
                 </span>
@@ -224,8 +225,8 @@ function Shell({ area, nav, children }) {
                 return (
                   <li key={item.href}>
                     <Link href={item.href} onClick={navigate(item.href)} className={cn('relative mx-2 flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13px] transition-colors',
-                      active ? 'bg-[linear-gradient(180deg,#fff,hsl(var(--accent)))] font-semibold text-[hsl(var(--primary))] shadow-[inset_0_1px_0_#fff,0_0_0_1px_hsl(var(--ring)/0.18),0_4px_10px_-4px_hsl(var(--primary)/0.25)] before:absolute before:inset-y-1.5 before:-left-2 before:w-[3px] before:rounded-r-full before:bg-[hsl(var(--saffron))]' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900')}>
-                      {item.logo ? <img src={item.logo} alt="" className="h-[18px] w-[18px] shrink-0 object-contain" /> : <item.icon className={cn(item.brandIcon ? 'h-[18px] w-[18px] shrink-0' : 'h-4 w-4 shrink-0', !item.brandIcon && (active ? 'text-[hsl(var(--primary))]' : 'text-slate-400'))} />}
+                      active ? 'bg-[linear-gradient(180deg,var(--surface),hsl(var(--accent)))] font-semibold text-primary shadow-[inset_0_1px_0_var(--edge),0_0_0_1px_hsl(var(--ring)/0.18),0_4px_10px_-4px_hsl(var(--primary)/0.25)] before:absolute before:inset-y-1.5 before:-left-2 before:w-[3px] before:rounded-r-full before:bg-[hsl(var(--saffron))]' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900')}>
+                      {item.logo ? <img src={item.logo} alt="" className="h-[18px] w-[18px] shrink-0 object-contain" /> : <item.icon className={cn(item.brandIcon ? 'h-[18px] w-[18px] shrink-0' : 'h-4 w-4 shrink-0', !item.brandIcon && (active ? 'text-primary' : 'text-slate-400'))} />}
                       <span className="flex-1 truncate">{item.label}</span>
                       {isNew && <span className="rounded-full bg-blue-600 px-1.5 text-[10px] font-semibold uppercase leading-[18px] tracking-wide text-white shadow-sm shadow-blue-600/30" title="New leads arrived">New</span>}
                     </Link>
@@ -270,6 +271,7 @@ function Shell({ area, nav, children }) {
           </div>
           <div className="ml-auto flex items-center gap-1.5 [&_button]:text-white [&_button:hover]:bg-white/10">
             <StatusPill />
+            <ThemeToggle className="text-white/85 hover:bg-white/10" />
             <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -304,7 +306,7 @@ function Shell({ area, nav, children }) {
       </header>
       <AppearanceDialog open={appearanceOpen} onOpenChange={setAppearanceOpen} />
 
-      <aside className="fixed bottom-0 left-0 top-[51px] z-20 hidden w-56 border-r border-white/60 bg-white/65 shadow-[1px_0_0_rgb(16_24_40/0.04),8px_0_24px_-16px_rgb(16_24_40/0.12)] backdrop-blur-xl lg:block">{sidebar}</aside>
+      <aside className="fixed bottom-0 left-0 top-[51px] z-20 hidden w-56 border-r border-white/60 bg-white/65 dark:border-slate-200 shadow-[1px_0_0_rgb(16_24_40/0.04),8px_0_24px_-16px_rgb(16_24_40/0.12)] backdrop-blur-xl lg:block">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px] animate-in fade-in-0" onClick={() => setOpen(false)} />
@@ -323,7 +325,7 @@ function Shell({ area, nav, children }) {
               {AREAS.filter((a) => me?.areas?.[a.key]).length > 1 && (
                 <div className="mt-3 flex gap-1.5 overflow-x-auto">
                   {AREAS.filter((a) => me?.areas?.[a.key]).map((a) => (
-                    <Link key={a.key} href={a.href} onClick={navigate(a.href)} className={cn('flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium', a.key === area ? 'bg-white text-[hsl(var(--primary))]' : 'bg-white/10 text-white')}>
+                    <Link key={a.key} href={a.href} onClick={navigate(a.href)} className={cn('flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium', a.key === area ? 'bg-white text-primary' : 'bg-white/10 text-white')}>
                       <a.icon className="h-3.5 w-3.5" />{a.label}
                     </Link>
                   ))}

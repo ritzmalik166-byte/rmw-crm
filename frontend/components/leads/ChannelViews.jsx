@@ -44,7 +44,7 @@ function SourceStrip({ label, items }) {
         const Tag = i.href ? Link : 'div';
         return (
           <Tag key={i.key} {...(i.href ? { href: i.href, scroll: false } : {})} aria-current={i.active ? 'page' : undefined} title={i.title || i.name}
-            className={cn('flex min-h-[52px] max-w-[280px] shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 transition-colors', i.active ? 'bg-primary/10 ring-1 ring-inset ring-primary/30' : i.href && 'hover:bg-[#f3f6fb]')}>
+            className={cn('flex min-h-[52px] max-w-[280px] shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 transition-colors', i.active ? 'bg-primary/10 ring-1 ring-inset ring-primary/30' : i.href && 'hover:bg-tint-soft')}>
             <span className="relative shrink-0">{i.avatar}
               {i.unseen > 0 && <span className="absolute -right-1.5 -top-1.5 min-w-[17px] rounded-full bg-red-600 px-1 text-center text-[10.5px] font-semibold leading-[17px] text-white ring-2 ring-white">{i.unseen > 99 ? '99+' : i.unseen}<span className="sr-only"> new</span></span>}
             </span>
@@ -59,7 +59,7 @@ function SourceStrip({ label, items }) {
   );
 }
 
-const IconTile = ({ icon: Icon, children }) => <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eef2f9] text-slate-600">{children || <Icon className="h-4 w-4" />}</span>;
+const IconTile = ({ icon: Icon, children }) => <span className="flex h-8 w-8 items-center justify-center rounded-full bg-tint text-slate-600">{children || <Icon className="h-4 w-4" />}</span>;
 /** Client's own logo (from the API), or its initials when there is none. */
 function ClientMark({ client: c }) {
   const [failed, setFailed] = useState(false);
@@ -110,7 +110,7 @@ function FilterPill({ icon: Icon, label, items, value, onChange, freeText = fals
   const off = !items.length && !value && !freeText;
   return (
     <div ref={box} className={cn('relative max-w-full', open && 'z-40')}>
-      <div className={cn('flex h-10 max-w-full items-center rounded-lg border bg-white text-[13px] transition-colors lg:h-9', value ? 'border-primary/40 bg-[linear-gradient(hsl(var(--primary)/0.1),hsl(var(--primary)/0.1))] text-primary' : open ? 'border-primary text-slate-900' : 'border-[#dde3ee] text-slate-700 hover:border-slate-400', off && 'opacity-50')}>
+      <div className={cn('flex h-10 max-w-full items-center rounded-lg border bg-white text-[13px] transition-colors lg:h-9', value ? 'border-primary/40 bg-[linear-gradient(hsl(var(--primary)/0.1),hsl(var(--primary)/0.1))] text-primary' : open ? 'border-primary text-slate-900' : 'border-line-field text-slate-700 hover:border-slate-400', off && 'opacity-50')}>
         <button ref={btn} type="button" disabled={off} onClick={() => (open ? close() : setOpen(true))} aria-haspopup="listbox" aria-expanded={open} title={current || undefined}
           className={cn('flex h-full min-w-0 items-center gap-2 rounded-lg pl-3 font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary/40', value ? 'pr-1' : 'pr-2.5')}>
           <Icon className="h-4 w-4 shrink-0 opacity-70" /><span className="shrink-0">{label}{value && ':'}</span>
@@ -119,8 +119,8 @@ function FilterPill({ icon: Icon, label, items, value, onChange, freeText = fals
         {value && <button type="button" onClick={() => onChange('')} aria-label={`Remove ${label.toLowerCase()} filter`} className="flex h-full w-8 shrink-0 items-center justify-center rounded-r-lg hover:bg-primary/10"><X className="h-3.5 w-3.5" /></button>}
       </div>
       {open && (
-        <div ref={pop} style={{ left: shift }} className="absolute top-[calc(100%+6px)] w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-[10px] border border-[#e3e8f1] bg-white shadow-[0_12px_32px_-10px_rgb(27_37_71/0.28)]">
-          <div className="relative border-b border-[#e3e8f1]">
+        <div ref={pop} style={{ left: shift }} className="absolute top-[calc(100%+6px)] w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-[10px] border border-line bg-white shadow-[0_12px_32px_-10px_rgb(27_37_71/0.28)]">
+          <div className="relative border-b border-line">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setHi(0); }} onKeyDown={onKey} role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={options[hi] ? `${listId}-${hi}` : undefined}
               aria-label={`Search ${label.toLowerCase()}`} placeholder={freeText ? `Search or type a ${label.toLowerCase()}` : `Search ${items.length} ${label.toLowerCase()}${items.length === 1 ? '' : 's'}`}
@@ -129,13 +129,13 @@ function FilterPill({ icon: Icon, label, items, value, onChange, freeText = fals
           <div id={listId} role="listbox" aria-label={label} className="max-h-[320px] overflow-y-auto p-1.5">
             {options.map((i, n) => (
               <button key={i.id} id={`${listId}-${n}`} type="button" role="option" tabIndex={-1} aria-selected={i.id === value} onMouseMove={() => setHi(n)} onClick={() => pick(i.id)}
-                className={cn('block w-full rounded-md px-2.5 py-2 text-left', n === hi && 'bg-[#eef2f9]')}>
+                className={cn('block w-full rounded-md px-2.5 py-2 text-left', n === hi && 'bg-tint')}>
                 <span className="flex items-start gap-3">
                   <span className={cn('line-clamp-2 min-w-0 flex-1 break-words text-[13px] leading-snug', i.id === value ? 'font-semibold text-primary' : 'text-slate-800')}><Highlight text={i.name} term={words[0]} /></span>
                   {i.id === value && <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
                   {i.total != null && <span className="shrink-0 text-[13px] font-semibold tabular-nums text-slate-900">{num(i.total)}</span>}
                 </span>
-                {i.total != null && <span aria-hidden className="mt-1.5 block h-[3px] rounded-full bg-[#e6ebf4]"><span className="block h-full rounded-full bg-primary/70" style={{ width: `${(100 * i.total) / max}%` }} /></span>}
+                {i.total != null && <span aria-hidden className="mt-1.5 block h-[3px] rounded-full bg-track"><span className="block h-full rounded-full bg-primary/70" style={{ width: `${(100 * i.total) / max}%` }} /></span>}
                 {i.lastLeadAt && <span className="mt-1 block text-[11.5px] text-slate-500">Last lead {timeAgo(i.lastLeadAt)}</span>}
               </button>
             ))}
@@ -150,7 +150,7 @@ function FilterPill({ icon: Icon, label, items, value, onChange, freeText = fals
 const PLATFORMS = [['', 'All', null], ['facebook', 'Facebook', FacebookLogo], ['instagram', 'Instagram', InstagramLogo]];
 function PlatformSwitch({ value, onChange }) {
   return (
-    <div role="group" aria-label="Platform" className="flex h-10 items-center rounded-lg border border-[#dde3ee] bg-white p-[3px] lg:h-9">
+    <div role="group" aria-label="Platform" className="flex h-10 items-center rounded-lg border border-line-field bg-white p-[3px] lg:h-9">
       {PLATFORMS.map(([k, label, Icon]) => (
         <button key={label} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
           className={cn('flex h-full items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors', value === k ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:text-slate-900')}>
@@ -223,7 +223,7 @@ export function MetaChannelV3() {
             ...pages.map((p) => ({ key: p.id, name: p.name, href: href({ pageId: p.id, ...keepTab }), active: p.id === pageId, total: p.total, today: p.today, unseen: unseen(p), avatar: <PageAvatar page={p} className="h-8 w-8 text-[13px]" /> })),
           ]} />
         )}
-        <div className="flex items-center justify-between gap-3 border-t border-[#e3e8f1] px-2">
+        <div className="flex items-center justify-between gap-3 border-t border-line px-2">
           <nav aria-label="Meta Leads sections" className="flex min-w-0 overflow-x-auto [scrollbar-width:none]">
             {TABS.map(([k, label, Icon]) => (
               <Link key={k} scroll={false} aria-current={tab === k ? 'page' : undefined} href={href({ ...view, ...(k === 'junk' ? { junk: 'only' } : k === 'forms' ? { tab: 'forms' } : {}) })}
@@ -266,7 +266,7 @@ function PageCards({ pages, unseen, hrefFor, total, today, junk }) {
               <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold text-slate-900">{p.name}</p><p className="truncate text-[12px] text-slate-500">{p.active === false ? <span className="text-amber-700">Switched off, new leads paused</span> : p.lastLeadAt ? `Last lead ${timeAgo(p.lastLeadAt)}` : p.category || 'Facebook Page'}</p></div>
               {unseen(p) > 0 && <span className="shrink-0 rounded-full bg-red-600 px-2 text-[11.5px] font-semibold leading-5 text-white">{num(unseen(p))} new</span>}
             </div>
-            <div className="mt-4 flex items-end justify-between gap-4 border-t border-[#e3e8f1] pt-3">
+            <div className="mt-4 flex items-end justify-between gap-4 border-t border-line pt-3">
               <div><p className="text-[24px] font-semibold leading-none tabular-nums text-slate-900">{num(p.total)}</p><p className="mt-1.5 text-[12px] text-slate-500">Total leads</p></div>
               <div className="flex gap-6 text-right">{fig('Today', p.today, 'text-emerald-700')}{fig('Status: New', p.newLeads, 'text-primary')}</div>
             </div>

@@ -47,7 +47,7 @@ function Progress({ steps }) {
         ))}
       </ol>
       <div className="mt-auto rounded-lg border border-slate-200 bg-white p-4 text-[12.5px] leading-relaxed text-slate-600">
-        <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-900"><MailCheck className="h-4 w-4 text-[#2464d4]" aria-hidden />After you send it</p>
+        <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-900"><MailCheck className="h-4 w-4 text-brand" aria-hidden />After you send it</p>
         <p className="mt-1.5">A Super Admin reviews your request. You get an email once it&apos;s approved, then you can sign in.</p>
       </div>
     </>

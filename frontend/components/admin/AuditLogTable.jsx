@@ -46,7 +46,7 @@ function describe(r) {
   const m = r.meta || {};
   const refs = r.user_refs || {};
   const lead = r.entity_type === 'lead' && r.entity_id
-    ? <Link href={`/crm/leads/${r.entity_id}`} className="font-semibold text-[hsl(var(--primary))] hover:underline">{r.lead_name || r.lead_ref || m.externalLeadId || `lead #${r.entity_id}`}</Link>
+    ? <Link href={`/crm/leads/${r.entity_id}`} className="font-semibold text-primary hover:underline">{r.lead_name || r.lead_ref || m.externalLeadId || `lead #${r.entity_id}`}</Link>
     : null;
   const target = r.target_user_name ? <B>{r.target_user_name}</B> : r.entity_type === 'user' ? <B>user #{r.entity_id}</B> : null;
   const self = r.entity_type === 'user' && String(r.entity_id) === String(r.actor_user_id);
@@ -112,7 +112,7 @@ function Entry({ r }) {
   return (
     <li className="group relative flex gap-3 px-4 py-3 transition-colors hover:bg-slate-50/70 sm:px-5">
       <span className="relative shrink-0">
-        <span className={cn('flex h-9 w-9 items-center justify-center rounded-full text-[11.5px] font-semibold ring-2 ring-white', r.actor_name ? 'bg-gradient-to-br from-[hsl(213_70%_93%)] to-[hsl(213_60%_85%)] text-[hsl(var(--primary))]' : 'bg-slate-100 text-slate-500')}>
+        <span className={cn('flex h-9 w-9 items-center justify-center rounded-full text-[11.5px] font-semibold ring-2 ring-white', r.actor_name ? 'bg-gradient-to-br from-[hsl(213_70%_93%)] to-[hsl(213_60%_85%)] text-primary' : 'bg-slate-100 text-slate-500')}>
           {r.actor_name ? initials(r.actor_name) : <Activity className="h-4 w-4" />}
         </span>
         <span className={cn('absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full ring-2 ring-white', TONES[d.tone])}><Icon className="h-2.5 w-2.5" strokeWidth={2.5} /></span>
@@ -180,7 +180,7 @@ function AuditLogTableV2() {
           <div className="flex max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-0.5 [scrollbar-width:none]">
             {CATEGORIES.map((c) => (
               <button key={c.key} type="button" onClick={() => setF({ ...f, category: c.key, page: 1 })}
-                className={cn('whitespace-nowrap rounded-md px-3 py-2 text-[12px] sm:px-2.5 sm:py-1 font-medium transition-colors', f.category === c.key ? 'bg-white text-[hsl(var(--primary))] shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900')}>{c.label}</button>
+                className={cn('whitespace-nowrap rounded-md px-3 py-2 text-[12px] sm:px-2.5 sm:py-1 font-medium transition-colors', f.category === c.key ? 'bg-white text-primary shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900')}>{c.label}</button>
             ))}
           </div>
           <div className="ml-auto grid w-full grid-cols-2 gap-2 sm:w-auto">

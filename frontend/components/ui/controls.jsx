@@ -24,7 +24,7 @@ export const Switch = React.forwardRef(({ className, ...props }, ref) => (
     className={cn('peer relative inline-flex h-6 w-11 shrink-0 lg:h-5 lg:w-9 before:absolute before:-inset-2.5 lg:before:hidden cursor-pointer items-center rounded-full border-2 border-transparent shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input', className)}
     {...props}
   >
-    <SwitchPrimitives.Thumb className="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0 lg:h-4 lg:w-4 lg:data-[state=checked]:translate-x-4" />
+    <SwitchPrimitives.Thumb className="pointer-events-none block h-5 w-5 rounded-full bg-[#fff] shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0 lg:h-4 lg:w-4 lg:data-[state=checked]:translate-x-4" />
   </SwitchPrimitives.Root>
 ));
 Switch.displayName = 'Switch';
@@ -39,7 +39,7 @@ export const TabsList = React.forwardRef(({ className, ...props }, ref) => (
 ));
 TabsList.displayName = 'TabsList';
 export const TabsTrigger = React.forwardRef(({ className, ...props }, ref) => (
-  <TabsPrimitive.Trigger ref={ref} className={cn('group inline-flex h-10 shrink-0 lg:h-8 items-center justify-center whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-all hover:bg-slate-50 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-[hsl(213_70%_96%)] data-[state=active]:text-[hsl(var(--primary))] data-[state=active]:shadow-[inset_0_0_0_1px_hsl(213_60%_86%)]', className)} {...props} />
+  <TabsPrimitive.Trigger ref={ref} className={cn('group inline-flex h-10 shrink-0 lg:h-8 items-center justify-center whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-all hover:bg-slate-50 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-[color:var(--hb-97)] data-[state=active]:text-primary data-[state=active]:shadow-[inset_0_0_0_1px_hsl(213_60%_86%)]', className)} {...props} />
 ));
 TabsTrigger.displayName = 'TabsTrigger';
 export const TabsContent = React.forwardRef(({ className, ...props }, ref) => (

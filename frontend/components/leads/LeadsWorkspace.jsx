@@ -51,7 +51,7 @@ function StatusCell({ lead, editable }) {
           <DropdownMenuItem key={s.id} onSelect={() => s.id !== lead.status_id && m.mutate(s.id)}>
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_DOT[s.color] || s.color || '#94a3b8' }} />
             <span className="flex-1">{s.name}</span>
-            {s.id === lead.status_id && <Check className="text-[hsl(var(--primary))]" />}
+            {s.id === lead.status_id && <Check className="text-primary" />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -79,9 +79,9 @@ function PipelineTabs({ active, counts }) {
         const c = k === 'all' ? null : counts?.[k];
         return (
           <Link key={k} href={href} className={cn('-mb-px flex min-h-[44px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] font-medium transition-colors sm:px-4',
-            active === k ? 'border-[hsl(var(--primary))] text-[hsl(var(--primary))]' : 'border-transparent text-slate-600 hover:text-slate-900')}>
+            active === k ? 'border-[hsl(var(--primary))] text-primary' : 'border-transparent text-slate-600 hover:text-slate-900')}>
             <PipelineLogo src={p.logo} />{p.short === 'All' ? 'All leads' : `${p.short} Leads`}
-            {c && <span className={cn('rounded-sm px-1.5 text-[11px] tabular-nums', active === k ? 'bg-[hsl(213_70%_94%)]' : 'bg-slate-100')}>{c.total}</span>}
+            {c && <span className={cn('rounded-sm px-1.5 text-[11px] tabular-nums', active === k ? 'bg-[color:var(--hb-94)]' : 'bg-slate-100')}>{c.total}</span>}
             {c?.new_leads > 0 && <span className="rounded-sm bg-blue-600 px-1 text-[10px] font-semibold text-white" title="New">{c.new_leads}</span>}
           </Link>
         );
@@ -119,10 +119,10 @@ export function WhatsAppIcon(props) {
 function LeadCard({ lead: l, pipelineKey, editable, canTransfer, me, onTransfer, showWebsite, selecting, selected, onToggle }) {
   const wa = whatsappHref(l.phone);
   return (
-    <li className={cn('min-w-0 px-3 py-3 active:bg-slate-50', selected && 'bg-[hsl(213_70%_97%)]')}>
+    <li className={cn('min-w-0 px-3 py-3 active:bg-slate-50', selected && 'bg-[color:var(--hb-97)]')}>
       <Link href={`/crm/leads/${l.id}`} className="block" onClick={selecting ? (e) => { e.preventDefault(); onToggle(l.id); } : undefined} aria-pressed={selecting ? selected : undefined}>
         <div className="flex items-start gap-3">
-          <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold', selected ? 'bg-[hsl(var(--primary))] text-white' : 'bg-[hsl(213_70%_94%)] text-[hsl(var(--primary))]')}>
+          <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold', selected ? 'bg-[hsl(var(--primary))] text-white' : 'bg-[color:var(--hb-94)] text-primary')}>
             {selected ? <Check className="h-5 w-5" /> : (l.name || '?').trim().charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
@@ -153,7 +153,7 @@ function LeadCard({ lead: l, pipelineKey, editable, canTransfer, me, onTransfer,
       </div>
       {!selecting && <div className="mt-2 grid grid-cols-3 gap-2 pl-[52px] [&>*]:h-10 [&>*]:min-h-0">
         {l.phone
-          ? <a href={`tel:${l.phone}`} className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[hsl(213_70%_95%)] text-[12.5px] font-semibold text-[hsl(var(--primary))]"><Phone className="h-4 w-4" />Call</a>
+          ? <a href={`tel:${l.phone}`} className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--hb-94)] text-[12.5px] font-semibold text-primary"><Phone className="h-4 w-4" />Call</a>
           : <span className="flex h-10 items-center justify-center rounded-lg bg-slate-50 text-[12px] text-slate-400">No phone</span>}
         {wa
           ? <a href={wa} target="_blank" rel="noopener noreferrer" className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-50 text-[12.5px] font-semibold text-emerald-700"><WhatsAppIcon className="h-4 w-4" />WhatsApp</a>
@@ -175,7 +175,7 @@ function OwnerChip({ name, you }) {
   const initials = String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[hsl(213_70%_92%)] to-[hsl(213_60%_86%)] text-[10px] font-semibold text-[hsl(var(--primary))] ring-1 ring-white">{initials}</span>
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[color:var(--hb-92)] to-[color:var(--hb-86)] text-[10px] font-semibold text-primary ring-1 ring-white">{initials}</span>
       <span className={cn('truncate', you && 'font-medium text-slate-900')}>{you ? 'You' : name}</span>
     </span>
   );
@@ -187,8 +187,8 @@ function OwnerChip({ name, you }) {
  * that tracks the row state (zebra / hover / selected), hence the group-* classes.
  */
 const CELL = 'border-b border-r border-slate-200/70 px-3 py-2 align-middle';
-const STICKY_BG = 'bg-white group-even:bg-[#f9fafc] group-hover:bg-[#f1f6fd] group-data-[state=selected]:bg-[#e9f1fc]';
-const HEAD = 'sticky top-0 z-[2] h-9 border-b border-r border-slate-200 bg-[#f4f6f9] px-3 text-left align-middle text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-500 whitespace-nowrap';
+const STICKY_BG = 'bg-white group-even:bg-tint-soft group-hover:bg-tint-blue group-data-[state=selected]:bg-tint-blue';
+const HEAD = 'sticky top-0 z-[2] h-9 border-b border-r border-slate-200 bg-tint px-3 text-left align-middle text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-500 whitespace-nowrap';
 
 function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelected, onToggle, onToggleAll, onTransfer, rowOffset }) {
   const editable = can('lead.edit');
@@ -224,7 +224,7 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
                 </label>
               </th>
               {cols.map((c) => (
-                <th key={c.key} className={cn(HEAD, c.key === 'lead' && 'z-[3] shadow-[1px_0_0_rgb(203_213_225)]')} style={c.key === 'lead' ? { left: GUTTER } : undefined}>{c.label}</th>
+                <th key={c.key} className={cn(HEAD, c.key === 'lead' && 'z-[3] shadow-[1px_0_0_rgb(var(--l-slate-300))]')} style={c.key === 'lead' ? { left: GUTTER } : undefined}>{c.label}</th>
               ))}
             </tr>
           </thead>
@@ -235,7 +235,7 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
               const formName = ['LANDING_PAGE', 'META_FORM', 'META'].includes(l.source_type) && l.form_name;
               const arrived = l.received_at || l.created_at;
               return (
-                <tr key={l.id} data-state={sel ? 'selected' : undefined} className="group bg-white transition-colors even:bg-[#f9fafc] hover:bg-[#f1f6fd] data-[state=selected]:bg-[#e9f1fc]">
+                <tr key={l.id} data-state={sel ? 'selected' : undefined} className="group bg-white transition-colors even:bg-tint-soft hover:bg-tint-blue data-[state=selected]:bg-tint-blue">
                   {/* Gutter: checkbox + row number */}
                   <td className={cn(CELL, STICKY_BG, 'sticky left-0 z-[1] px-2', sel && 'shadow-[inset_3px_0_0_hsl(var(--primary))]')}>
                     <label className="flex cursor-pointer items-center gap-2">
@@ -245,8 +245,8 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
                   </td>
 
                   {/* Lead (sticky) */}
-                  <td className={cn(CELL, STICKY_BG, 'sticky z-[1] shadow-[1px_0_0_rgb(203_213_225)]')} style={{ left: GUTTER }}>
-                    <Link href={`/crm/leads/${l.id}`} className="block truncate text-[13px] font-semibold text-slate-900 hover:text-[hsl(var(--primary))] hover:underline" title={l.name || ''}>{l.name || 'Unnamed lead'}</Link>
+                  <td className={cn(CELL, STICKY_BG, 'sticky z-[1] shadow-[1px_0_0_rgb(var(--l-slate-300))]')} style={{ left: GUTTER }}>
+                    <Link href={`/crm/leads/${l.id}`} className="block truncate text-[13px] font-semibold text-slate-900 hover:text-primary hover:underline" title={l.name || ''}>{l.name || 'Unnamed lead'}</Link>
                     <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[10.5px] text-slate-400">
                       <span className="truncate font-mono" title={l.external_lead_id}>{l.external_lead_id}</span>
                       {l.junk_reason && !(pipelineKey === 'career' && l.junk_reason === 'career') && <Badge variant="danger" className="shrink-0 px-1 py-0 text-[9.5px]">{JUNK_LABELS[l.junk_reason] || l.junk_reason}</Badge>}
@@ -265,9 +265,9 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
                   {/* Contact */}
                   <td className={CELL}>
                     {l.phone
-                      ? <a href={`tel:${l.phone}`} className="flex items-center gap-1.5 truncate font-medium tabular-nums text-slate-800 hover:text-[hsl(var(--primary))]"><Phone className="h-3 w-3 shrink-0 text-slate-400" />{l.phone}</a>
+                      ? <a href={`tel:${l.phone}`} className="flex items-center gap-1.5 truncate font-medium tabular-nums text-slate-800 hover:text-primary"><Phone className="h-3 w-3 shrink-0 text-slate-400" />{l.phone}</a>
                       : <span className="text-slate-300">—</span>}
-                    {l.email && <a href={`mailto:${l.email}`} className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-slate-500 hover:text-[hsl(var(--primary))]" title={l.email}><Mail className="h-3 w-3 shrink-0 text-slate-400" /><span className="truncate">{l.email}</span></a>}
+                    {l.email && <a href={`mailto:${l.email}`} className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-slate-500 hover:text-primary" title={l.email}><Mail className="h-3 w-3 shrink-0 text-slate-400" /><span className="truncate">{l.email}</span></a>}
                   </td>
 
                   {p.showWebsite && <td className={CELL}><WebsiteBadge code={l.website_code} /></td>}
@@ -282,7 +282,7 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
                   {p.showResume && (
                     <td className={CELL}>
                       {l.resume_url
-                        ? <a href={l.resume_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-medium text-[hsl(var(--primary))] hover:underline"><FileText className="h-3.5 w-3.5" />View</a>
+                        ? <a href={l.resume_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:underline"><FileText className="h-3.5 w-3.5" />View</a>
                         : <span className="text-slate-300">—</span>}
                     </td>
                   )}
@@ -303,7 +303,7 @@ function LeadGrid({ rows, p, pipelineKey, channel, me, can, selected, allSelecte
                         ? <OwnerChip name={l.assigned_user_name} you={l.assigned_user_id === me?.user?.id} />
                         : <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Unassigned</span>}
                       {canMove && (
-                        <button className="ml-auto shrink-0 rounded-md p-1 text-slate-400 opacity-60 transition hover:bg-white hover:text-[hsl(var(--primary))] hover:shadow-sm group-hover:opacity-100" onClick={() => onTransfer(l)} title={l.assigned_user_id ? 'Transfer lead' : 'Assign lead'} aria-label={`${l.assigned_user_id ? 'Transfer' : 'Assign'} ${l.name || 'lead'}`}>
+                        <button className="ml-auto shrink-0 rounded-md p-1 text-slate-400 opacity-60 transition hover:bg-white hover:text-primary hover:shadow-sm group-hover:opacity-100" onClick={() => onTransfer(l)} title={l.assigned_user_id ? 'Transfer lead' : 'Assign lead'} aria-label={`${l.assigned_user_id ? 'Transfer' : 'Assign'} ${l.name || 'lead'}`}>
                           {l.assigned_user_id ? <ArrowRightLeft className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
                         </button>
                       )}
@@ -459,7 +459,7 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-200/80 px-2.5 py-2">
             <div className="order-2 flex max-w-full shrink-0 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-0.5 sm:order-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {VIEWS.filter((v) => !v.perm || can(v.perm)).map((v) => (
-                <button key={v.key} onClick={() => setFilter({ view: v.key })} className={cn('whitespace-nowrap rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors', filters.view === v.key ? 'bg-white text-[hsl(var(--primary))] shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900')}>{v.label}</button>
+                <button key={v.key} onClick={() => setFilter({ view: v.key })} className={cn('whitespace-nowrap rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors', filters.view === v.key ? 'bg-white text-primary shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900')}>{v.label}</button>
               ))}
             </div>
             <div className="relative order-1 basis-full sm:order-none sm:min-w-[200px] sm:flex-1 sm:basis-auto">
@@ -490,7 +490,7 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
                   <option value="created_at:desc">Newest first</option><option value="created_at:asc">Oldest first</option>
                   <option value="updated_at:desc">Recently updated</option><option value="name:asc">Name A–Z</option><option value="status:asc">By status</option>
                 </Select>
-                <Button className={cn('min-w-0 sm:h-9 lg:h-8', (moreFilters || panelFilters) && 'border-[hsl(var(--primary)/0.35)] bg-[hsl(var(--primary)/0.06)] text-[hsl(var(--primary))] hover:bg-[hsl(var(--primary)/0.09)] hover:text-[hsl(var(--primary))]')} variant="outline" size="sm" onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters}>
+                <Button className={cn('min-w-0 sm:h-9 lg:h-8', (moreFilters || panelFilters) && 'border-[hsl(var(--primary)/0.35)] bg-[hsl(var(--primary)/0.06)] text-primary hover:bg-[hsl(var(--primary)/0.09)] hover:text-primary')} variant="outline" size="sm" onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters}>
                   <SlidersHorizontal />More filters{panelFilters ? <span className="ml-0.5 rounded-full bg-[hsl(var(--primary))] px-1.5 text-[10.5px] font-semibold leading-[18px] text-white">{panelFilters}</span> : null}
                 </Button>
                 {activeFilters > 0 && <Button className="min-w-0 text-slate-500 sm:h-9 lg:h-8" variant="ghost" size="sm" onClick={clearFilters}><X />Clear</Button>}
@@ -546,8 +546,8 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
           )}
 
           {selected.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-b bg-[hsl(213_70%_96%)] px-2.5 py-1.5 text-[12px]">
-              <span className="font-semibold text-[hsl(var(--primary))]">{selected.length} selected</span>
+            <div className="flex flex-wrap items-center gap-2 border-b bg-[color:var(--hb-97)] px-2.5 py-1.5 text-[12px]">
+              <span className="font-semibold text-primary">{selected.length} selected</span>
               {(can('lead.assign') || can('lead.reassign')) && <Button size="sm" variant="outline" onClick={() => setDialog('assign')}><UserPlus />Assign owner</Button>}
               {can('lead.edit') && <Button size="sm" variant="outline" onClick={() => setDialog('status')}><Tag />Change status</Button>}
               <Button size="sm" variant="ghost" onClick={() => { setSelected([]); setSelecting(false); }}>Clear selection</Button>
@@ -564,7 +564,7 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
               {(can('lead.edit') || can('lead.assign') || can('lead.reassign')) && (
                 <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-1 text-[12px] text-slate-500 xl:hidden">
                   {selecting
-                    ? <button className="min-h-[40px] font-medium text-[hsl(var(--primary))]" onClick={() => setSelected(allSelected ? [] : rows.map((r) => r.id))}>{allSelected ? 'Deselect all' : 'Select all on page'}</button>
+                    ? <button className="min-h-[40px] font-medium text-primary" onClick={() => setSelected(allSelected ? [] : rows.map((r) => r.id))}>{allSelected ? 'Deselect all' : 'Select all on page'}</button>
                     : <span>{data?.meta?.total != null ? `${data.meta.total.toLocaleString('en-IN')} leads` : ''}</span>}
                   <button className="min-h-[40px] rounded-md px-3 font-medium text-slate-700 active:bg-slate-100" onClick={() => { if (selecting) setSelected([]); setSelecting((v) => !v); }}>{selecting ? 'Cancel' : 'Select'}</button>
                 </div>

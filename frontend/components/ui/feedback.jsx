@@ -94,7 +94,7 @@ export function StatCard({ label, value, hint, icon: Icon, tone, logo }) {
       <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[hsl(var(--primary))] via-[hsl(var(--ring))] to-[hsl(var(--saffron))] opacity-80" />
       <div className="relative flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{logo && <img src={logo} alt="" aria-hidden className="h-4 w-4 object-contain" />}{label}</p>
-        {Icon && <span data-tone={tone || 'info'} className={cn('stat-icon flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-b from-white to-slate-100 shadow-[inset_0_1px_0_#fff,0_1px_2px_rgb(16_24_40/0.08)] ring-1 ring-slate-200/70', tone === 'danger' && 'text-red-500', tone === 'warning' && 'text-amber-500', tone === 'success' && 'text-emerald-600', !tone && 'text-[hsl(var(--primary))]')}><Icon className="h-3.5 w-3.5" /></span>}
+        {Icon && <span data-tone={tone || 'info'} className={cn('stat-icon flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-b from-white to-slate-100 shadow-[inset_0_1px_0_var(--edge),0_1px_2px_rgb(16_24_40/0.08)] ring-1 ring-slate-200/70', tone === 'danger' && 'text-red-500', tone === 'warning' && 'text-amber-500', tone === 'success' && 'text-emerald-600', !tone && 'text-primary')}><Icon className="h-3.5 w-3.5" /></span>}
       </div>
       <p className="relative mt-1.5 text-[22px] font-semibold tabular-nums tracking-tight text-slate-900">{value ?? '—'}</p>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}

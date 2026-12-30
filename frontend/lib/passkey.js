@@ -26,6 +26,33 @@ export function passkeyMessage(err) {
 
 const post = (path, body = {}) => api(`/auth/passkey/${path}`, { method: 'POST', body });
 
-export const passkeySetUp = async () => post('register', { response: await startRegistration({ optionsJSON: await post('register-options') }) });
-export const passkeySignIn = async () => post('login', { response: await startAuthentication({ optionsJSON: await post('login-options') }) });
+/**
+ * Whether this browser is set up, so the sign-in page can ask for the face / fingerprint by itself: a passkey id, 'yes'
+ * (set up, id not known here), 'no', or null (never checked). Only a hint: the server decides who gets in.
+ */
+const HINT_KEY = 'crm:passkey';
+export const passkeyHint = () => { try { return localStorage.getItem(HINT_KEY); } catch { return null; } };
+export const setPasskeyHint = (v) => { try { localStorage.setItem(HINT_KEY, v); } catch { /* storage blocked */ } };
+
+export async function passkeySetUp() {
+  const response = await startRegistration({ optionsJSON: await post('register-options') });
+  await post('register', { response });
+  setPasskeyHint(response.id);
+}
+
+/** `auto`: started by the page, not a tap. Names this browser's own passkey, so the device skips its "choose a passkey" step. */
+export async function passkeySignIn({ auto = false } = {}) {
+  const optionsJSON = await post('login-options');
+  const id = passkeyHint();
+  if (auto && id && id !== 'yes') optionsJSON.allowCredentials = [{ id, type: 'public-key', transports: ['internal'] }];
+  const response = await startAuthentication({ optionsJSON });
+  try {
+    const r = await post('login', { response });
+    setPasskeyHint(response.id);
+    return r;
+  } catch (e) {
+    if (e.errorCode === 'PASSKEY_UNKNOWN') setPasskeyHint('no'); // removed, or the password was reset
+    throw e;
+  }
+}
 export const passkeyApproval = async () => startAuthentication({ optionsJSON: await post('approve-options') });

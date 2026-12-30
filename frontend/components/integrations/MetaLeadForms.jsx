@@ -293,7 +293,7 @@ function SetupDialog({ open, onOpenChange, row }) {
             <li>In <b>Zapier</b>, <b>Make</b>, <b>Pabbly Connect</b> or <b>LeadsBridge</b>, create a flow with trigger <b>Facebook Lead Ads → New Lead</b>, pick their Page and the form <b>{row.form_name}</b>.</li>
             <li>Add the action <b>Webhooks → POST</b> (Zapier: &quot;Webhooks by Zapier&quot;, Make: &quot;HTTP → Make a request&quot;) to the push URL above, body type <b>JSON</b>.</li>
             <li>Send all lead fields. The easiest way is to pass the whole lead; otherwise map the fields like the example below. Any extra questions are welcome; we map them here.</li>
-            <li>Test with Meta&apos;s <a className="text-[hsl(var(--primary))] underline" href={TESTING_TOOL} target="_blank" rel="noreferrer">Lead Ads Testing Tool <ExternalLink className="inline h-3 w-3" /></a>. Test leads are not saved; they show us the form&apos;s fields so we can finish the mapping.</li>
+            <li>Test with Meta&apos;s <a className="text-primary underline" href={TESTING_TOOL} target="_blank" rel="noreferrer">Lead Ads Testing Tool <ExternalLink className="inline h-3 w-3" /></a>. Test leads are not saved; they show us the form&apos;s fields so we can finish the mapping.</li>
             <li>Turn the flow on. Every new lead appears in the CRM under <b>Client Leads → {row.client_name}</b> within seconds.</li>
           </ol>
           <Code label="Example JSON body (field names may be anything; we map them)" code={sample} />
@@ -469,7 +469,7 @@ export function MetaLeadForms({ canManage }) {
                     <td className="px-3 py-2">{r.website_code}</td>
                     <td className="px-3 py-2 text-right tabular-nums" title={r.detected_fields.join(', ')}>{Object.keys(r.field_map || {}).length} mapped{r.detected_fields.length ? ` / ${r.detected_fields.length} seen` : ''}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {r.leads_count ? <Link className="text-[hsl(var(--primary))] hover:underline" href={`/crm/client-leads?clientName=${encodeURIComponent(r.client_name)}`}>{r.leads_count}</Link> : 0}
+                      {r.leads_count ? <Link className="text-primary hover:underline" href={`/crm/client-leads?clientName=${encodeURIComponent(r.client_name)}`}>{r.leads_count}</Link> : 0}
                     </td>
                     <td className="px-3 py-2 text-slate-600">{r.last_lead_at ? <span title={formatDateTime(r.last_lead_at)}>{timeAgo(r.last_lead_at)}</span> : 'Never'}</td>
                     <td className="px-3 py-2">

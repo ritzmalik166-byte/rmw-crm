@@ -24,7 +24,7 @@ function IdRow({ label, value }) {
     <div className="flex items-center justify-between gap-2 py-1.5 text-[12px]">
       <span className="shrink-0 text-slate-500">{label}</span>
       {value ? (
-        <button type="button" className="-my-1.5 flex min-w-0 items-center gap-1 py-1.5 font-mono text-slate-700 hover:text-[hsl(var(--primary))]" title="Copy"
+        <button type="button" className="-my-1.5 flex min-w-0 items-center gap-1 py-1.5 font-mono text-slate-700 hover:text-primary" title="Copy"
           onClick={() => navigator.clipboard?.writeText(String(value)).then(() => toast.success(`${label} copied`))}>
           <span className="truncate">{value}</span><Copy className="h-3 w-3 shrink-0" />
         </button>

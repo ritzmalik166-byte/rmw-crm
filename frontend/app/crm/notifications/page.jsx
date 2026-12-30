@@ -47,7 +47,7 @@ export default function NotificationsPage() {
                     <span className="shrink-0 text-xs text-muted-foreground" title={formatDateTime(n.created_at)}>{timeAgo(n.created_at)}</span>
                   </div>
                   {n.body && <p className="mt-0.5 text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">{n.body}</p>}
-                  {!n.read_at && <button className="-ml-1 mt-1 min-h-[36px] px-1 text-xs font-semibold text-[hsl(var(--primary))]" onClick={() => markOne.mutate(n.id)}>Mark as read</button>}
+                  {!n.read_at && <button className="-ml-1 mt-1 min-h-[36px] px-1 text-xs font-semibold text-primary" onClick={() => markOne.mutate(n.id)}>Mark as read</button>}
                 </div>
               </li>
             ))}

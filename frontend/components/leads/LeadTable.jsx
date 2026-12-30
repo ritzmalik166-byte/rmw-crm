@@ -99,9 +99,9 @@ function useArrivals(rows, listKey) {
   return fresh;
 }
 
-const CELL = 'border-b border-[#edf0f6] px-3.5 py-2.5 align-middle';
-const PIN = 'sticky z-[1] bg-white group-hover:bg-[#f5f8ff] group-data-[state=selected]:bg-[#eaf1fe]';
-const HEAD = 'sticky top-0 z-[2] h-11 whitespace-nowrap border-b border-[#e3e8f1] bg-[#f7f9fd] px-3.5 text-left align-middle text-[12.5px] font-semibold text-slate-600';
+const CELL = 'border-b border-line-soft px-3.5 py-2.5 align-middle';
+const PIN = 'sticky z-[1] bg-white group-hover:bg-tint-blue group-data-[state=selected]:bg-tint-blue';
+const HEAD = 'sticky top-0 z-[2] h-11 whitespace-nowrap border-b border-line bg-tint-soft px-3.5 text-left align-middle text-[12.5px] font-semibold text-slate-600';
 const GUTTER = 48;
 
 export function LeadTable({ rows, listKey, p, pipelineKey, channel, me, can, selected, allSelected, onToggle, onToggleAll, onTransfer, renderStatus, whatsappHref, WhatsAppIcon, junkLabels }) {
@@ -148,7 +148,7 @@ export function LeadTable({ rows, listKey, p, pipelineKey, channel, me, can, sel
               const overdue = l.next_followup_at && new Date(l.next_followup_at) < new Date();
               const mine = l.assigned_user_id && l.assigned_user_id === me?.user?.id;
               return (
-                <tr key={l.id} data-state={sel ? 'selected' : undefined} onClick={open(l)} className={cn('group cursor-pointer bg-white data-[state=selected]:bg-[#eaf1fe]', fresh.has(l.id) && 'lead-arrived')}>
+                <tr key={l.id} data-state={sel ? 'selected' : undefined} onClick={open(l)} className={cn('group cursor-pointer bg-white data-[state=selected]:bg-tint-blue', fresh.has(l.id) && 'lead-arrived')}>
                   <td className={cn(CELL, PIN, 'left-0 px-4', sel && 'shadow-[inset_3px_0_0_hsl(var(--primary))]')}>
                     <label className="-m-2 flex cursor-pointer p-2"><Checkbox checked={sel} onCheckedChange={() => onToggle(l.id)} aria-label={`Select ${l.name || 'lead'}`} /></label>
                   </td>

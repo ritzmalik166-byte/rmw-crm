@@ -56,5 +56,5 @@ export function FacebookLogo({ className }) {
 
 /** Website / own forms: a globe in brand blue. */
 export function WebsiteLogo({ className }) {
-  return <Globe className={cn('h-6 w-6 shrink-0 text-[#2563eb]', className)} strokeWidth={1.75} aria-hidden />;
+  return <Globe className={cn('h-6 w-6 shrink-0 text-brand', className)} strokeWidth={1.75} aria-hidden />;
 }

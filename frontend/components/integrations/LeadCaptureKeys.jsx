@@ -224,7 +224,7 @@ export function LeadCaptureKeys({ canManage }) {
                     {r.last_error && <p className="text-[11.5px] text-red-600">{r.last_error}</p>}
                   </td>
                   <td className="px-3 py-2">{r.website_code}</td>
-                  <td className="px-3 py-2"><button className="flex items-center gap-1 font-mono text-[12px] text-slate-700 hover:text-[hsl(var(--primary))]" onClick={() => copy(r.api_key, 'API key')} title="Copy">{r.api_key.slice(0, 10)}…<Copy className="h-3 w-3" /></button></td>
+                  <td className="px-3 py-2"><button className="flex items-center gap-1 font-mono text-[12px] text-slate-700 hover:text-primary" onClick={() => copy(r.api_key, 'API key')} title="Copy">{r.api_key.slice(0, 10)}…<Copy className="h-3 w-3" /></button></td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.leads_count}</td>
                   <td className="px-3 py-2 text-slate-600">{r.last_used_at ? <span title={formatDateTime(r.last_used_at)}>{timeAgo(r.last_used_at)}</span> : 'Never'}</td>
                   <td className="px-3 py-2">

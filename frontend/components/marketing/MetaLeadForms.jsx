@@ -37,9 +37,9 @@ export function MetaLeadFormsList({ params, compact = false, limit, pageId }) {
       <ul className="divide-y">
         {rows.map((f) => (
           <li key={f.formId}>
-            <Link href={formLeadsHref(f.formId)} className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-[hsl(213_60%_97%)]">
+            <Link href={formLeadsHref(f.formId)} className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-[color:var(--hb-97)]">
               <div className="min-w-0">
-                <p className="truncate font-medium text-[hsl(var(--primary))]">{f.name}</p>
+                <p className="truncate font-medium text-primary">{f.name}</p>
                 <p className="truncate text-[11px] text-slate-500">{f.lastLeadAt ? `Last lead ${timeAgo(f.lastLeadAt)}` : 'No leads yet'}{f.newLeads ? ` · ${f.newLeads} new` : ''}</p>
               </div>
               <div className="flex shrink-0 items-center gap-3 text-right tabular-nums">
@@ -60,7 +60,7 @@ export function MetaLeadFormsList({ params, compact = false, limit, pageId }) {
         <li key={f.formId} className="space-y-1.5 p-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <Link href={formLeadsHref(f.formId)} className="font-medium text-[hsl(var(--primary))] [overflow-wrap:anywhere] hover:underline">{f.name}</Link>
+              <Link href={formLeadsHref(f.formId)} className="font-medium text-primary [overflow-wrap:anywhere] hover:underline">{f.name}</Link>
               {f.pageName && <p className="text-[11px] text-slate-500 [overflow-wrap:anywhere]">{f.pageName}</p>}
             </div>
             {f.status && <Badge variant={f.status === 'ACTIVE' ? 'success' : 'secondary'}>{f.status.toLowerCase()}</Badge>}
@@ -88,7 +88,7 @@ export function MetaLeadFormsList({ params, compact = false, limit, pageId }) {
         {rows.map((f) => (
           <TableRow key={f.formId}>
             <TableCell className="max-w-[320px]">
-              <Link href={formLeadsHref(f.formId)} className="block truncate font-medium text-[hsl(var(--primary))] hover:underline" title={f.name}>{f.name}</Link>
+              <Link href={formLeadsHref(f.formId)} className="block truncate font-medium text-primary hover:underline" title={f.name}>{f.name}</Link>
               {f.pageName && <p className="truncate text-[11px] text-slate-500">{f.pageName}</p>}
             </TableCell>
             <TableCell>{f.status ? <Badge variant={f.status === 'ACTIVE' ? 'success' : 'secondary'}>{f.status.toLowerCase()}</Badge> : '—'}</TableCell>

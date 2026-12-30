@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/controls';
 import { cn } from '@/lib/utils';
+import { switchTheme } from '@/lib/themeMotion';
 import { useUiLevel } from '@/lib/useUiVersion';
 import { ACCENTS, SIDEBARS, usePrefs, setPrefs, resetPrefs } from '@/lib/preferences';
 
@@ -11,7 +12,7 @@ function Segmented({ value, options, onChange, label }) {
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border bg-slate-50 p-0.5">
       {options.map(([v, text]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
+        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={(e) => onChange(v, e.currentTarget)}
           className={cn('rounded-md px-3 py-1.5 text-[12.5px] font-medium transition', value === v ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900')}>
           {text}
         </button>
@@ -41,6 +42,9 @@ export function AppearanceDialog({ open, onOpenChange }) {
           <DialogDescription>Personalise how the CRM looks for you. Saved on this device; nobody else is affected.</DialogDescription>
         </DialogHeader>
         <div>
+          <Row title="Theme" hint="Auto follows your phone or computer">
+            <Segmented label="Theme" value={p.theme} onChange={switchTheme} options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]} />
+          </Row>
           <Row title="Accent colour" hint="Buttons, links and highlights">
             <div className="flex flex-wrap gap-2">
               {Object.entries(ACCENTS).map(([k, a]) => (
