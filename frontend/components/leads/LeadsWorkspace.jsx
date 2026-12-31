@@ -363,6 +363,11 @@ function LeadsWorkspaceV2({ pipelineKey = 'all', channel = null, title = null, d
     if (debounced !== filters.search) setFilter({ search: debounced });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
+  // Search removed from the URL by a link (e.g. the Leads tab): empty the box too, unless the user is still typing.
+  useEffect(() => {
+    if (!filters.search && search && search === debounced) { setSearch(''); setSelected([]); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters.search]);
 
   const viewFilters = {
     mine: { assignedUserId: 'me' }, unassigned: { assignedUserId: 'unassigned' }, duplicates: { duplicates: 'true' },

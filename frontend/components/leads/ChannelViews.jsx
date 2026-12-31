@@ -159,10 +159,10 @@ function FormIdFilter({ value, onChange }) {
   useEffect(() => setV(value), [value]);
   const apply = (e) => { e.preventDefault(); if (v !== value) onChange(v); };
   return (
-    <form onSubmit={apply} role="search" className={cn('flex h-10 items-center rounded-lg border bg-white text-[13px] focus-within:border-primary lg:h-9', value ? 'border-primary/40 text-primary' : 'border-line-field text-slate-700')}>
+    <form onSubmit={apply} role="search" className={cn('flex h-10 items-center rounded-lg border bg-white text-[13px] focus-within:border-slate-400 lg:h-9', value ? 'border-primary/40 text-primary' : 'border-line-field text-slate-700')}>
       <Hash aria-hidden className="ml-2.5 h-4 w-4 shrink-0 opacity-70" />
       <input value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 32))} inputMode="numeric" autoComplete="off" aria-label="Form ID" placeholder="Form ID"
-        className="h-full w-[150px] bg-transparent px-2 text-[16px] tabular-nums outline-none sm:text-[13px]" />
+        className="h-full w-[150px] !border-0 bg-transparent px-2 !shadow-none text-[16px] tabular-nums outline-none sm:text-[13px]" />
       {v && v !== value && <button type="submit" aria-label="Show leads for this form ID" className="flex h-full w-8 shrink-0 items-center justify-center rounded-r-lg hover:bg-primary/10"><Search className="h-3.5 w-3.5" /></button>}
       {value && v === value && <button type="button" onClick={() => onChange('')} aria-label="Remove form ID filter" className="flex h-full w-8 shrink-0 items-center justify-center rounded-r-lg hover:bg-primary/10"><X className="h-3.5 w-3.5" /></button>}
     </form>
@@ -216,6 +216,13 @@ export function MetaChannelV3() {
   const view = pageId ? { pageId } : { pages: 'all' };
   const href = (q) => `${pathname}${toQuery({ channel: 'meta', ...q })}`;
   const keepTab = tab === 'junk' ? { junk: 'only' } : tab === 'forms' ? { tab: 'forms' } : {};
+  // Switching between Leads, Junk and Forms keeps every chosen filter. Clicking Leads while already on it shows all leads again.
+  const tabHref = (k) => {
+    if (k === 'leads' && tab === 'leads') return href(view);
+    const next = Object.fromEntries(params);
+    ['page', 'junk', 'tab'].forEach((x) => delete next[x]);
+    return href({ ...next, ...view, ...(k === 'junk' ? { junk: 'only' } : k === 'forms' ? { tab: 'forms' } : {}) });
+  };
   const pageForms = (forms || []).filter((f) => all || f.pageId === pageId);
   const sum = (k) => (pages || []).reduce((n, p) => n + Number(p[k] || 0), 0);
   const counts = { leads: pages ? (all ? sum('total') : pages.find((p) => p.id === pageId)?.total) : undefined, junk: junkCount, forms: forms ? pageForms.length : undefined };
@@ -254,7 +261,7 @@ export function MetaChannelV3() {
         <div className="flex items-center justify-between gap-3 border-t border-line px-2">
           <nav aria-label="Meta Leads sections" className="flex min-w-0 overflow-x-auto [scrollbar-width:none]">
             {TABS.map(([k, label, Icon]) => (
-              <Link key={k} scroll={false} aria-current={tab === k ? 'page' : undefined} href={href({ ...view, ...(k === 'junk' ? { junk: 'only' } : k === 'forms' ? { tab: 'forms' } : {}) })}
+              <Link key={k} scroll={false} aria-current={tab === k ? 'page' : undefined} href={tabHref(k)} title={k === 'leads' && tab === 'leads' ? 'Show all leads (clears filters)' : undefined}
                 className={cn('relative flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap px-3 text-[13px] font-medium', tab === k ? 'text-primary' : 'text-slate-500 hover:text-slate-900')}>
                 <Icon className="hidden h-4 w-4 sm:block" />{label}{counts[k] != null && <span className="text-[12px] tabular-nums opacity-80">{num(counts[k])}</span>}
                 {tab === k && <span aria-hidden className="absolute inset-x-2 bottom-0 h-[2px] rounded-t-full bg-primary" />}
@@ -266,7 +273,7 @@ export function MetaChannelV3() {
       </div>
       {tab === 'forms' ? <Card className="overflow-hidden"><MetaLeadFormsList pageId={pageId || undefined} /></Card> : (
         <>
-          {tab === 'junk' && <p className="mb-3 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />Test leads, repeat submissions within 24 hours, fake numbers and spam. Each row shows the reason. These are never counted in the main numbers.</p>}
+          {tab === 'junk' && <p className="mb-3 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />Test leads, repeat submissions within 24 hours, fake numbers and spam. Each row shows the reason. These are never counted in the main numbers.<Link href={tabHref('leads')} scroll={false} className="ml-auto shrink-0 font-semibold underline-offset-2 hover:underline">Back to leads</Link></p>}
           {/* The key resets ticked rows, so a bulk change can never touch leads that a filter has hidden. */}
           <LeadsWorkspace key={['meta', tab, pageId, formId, source, ...Object.values(sel)].join('|')} pipelineKey="mpf" channel="meta" filterBar={filterBar} />
         </>
