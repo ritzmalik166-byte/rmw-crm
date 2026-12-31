@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, Check, ChevronDown, FileText, Handshake, Image as ImageIcon, Layers, LayoutGrid, Megaphone, Search, ShieldAlert, Users2, X } from 'lucide-react';
+import { Building2, Check, ChevronDown, FileText, Handshake, Hash, Image as ImageIcon, Layers, LayoutGrid, Megaphone, Search, ShieldAlert, Users2, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn, timeAgo, toQuery } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
@@ -95,7 +95,7 @@ function FilterPill({ icon: Icon, label, items, value, onChange, freeText = fals
   useEffect(() => { if (open) document.getElementById(`${listId}-${hi}`)?.scrollIntoView({ block: 'nearest' }); }, [hi, open, listId]);
 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const list = (words.length ? items.filter((i) => matchesWords(i.name, words)) : items).slice(0, 50);
+  const list = (words.length ? items.filter((i) => matchesWords(i.code ? `${i.name} ${i.code}` : i.name, words)) : items).slice(0, 50);
   const options = freeText && q.trim() && !list.some((i) => i.name.toLowerCase() === q.trim().toLowerCase()) ? [...list, { id: q.trim(), name: `Contains “${q.trim()}”` }] : list;
   const max = Math.max(1, ...items.map((i) => i.total || 0));
   const current = value ? items.find((i) => i.id === value)?.name || value : '';
@@ -136,7 +136,13 @@ function FilterPill({ icon: Icon, label, items, value, onChange, freeText = fals
                   {i.total != null && <span className="shrink-0 text-[13px] font-semibold tabular-nums text-slate-900">{num(i.total)}</span>}
                 </span>
                 {i.total != null && <span aria-hidden className="mt-1.5 block h-[3px] rounded-full bg-track"><span className="block h-full rounded-full bg-primary/70" style={{ width: `${(100 * i.total) / max}%` }} /></span>}
-                {i.lastLeadAt && <span className="mt-1 block text-[11.5px] text-slate-500">Last lead {timeAgo(i.lastLeadAt)}</span>}
+                {(i.code || i.lastLeadAt) && (
+                  <span className="mt-1 flex flex-wrap gap-x-2 text-[11.5px] tabular-nums text-slate-500">
+                    {i.code && <span>ID <Highlight text={i.code} term={words.find((w) => i.code.includes(w))} /></span>}
+                    {i.metaLeads != null && <span title="Lead count reported by Meta for this form">Meta: {num(i.metaLeads)}</span>}
+                    {i.lastLeadAt && <span>Last lead {timeAgo(i.lastLeadAt)}</span>}
+                  </span>
+                )}
               </button>
             ))}
             {!options.length && <p className="px-3 py-6 text-center text-[13px] text-slate-500">{q ? `Nothing matches “${q}”.` : 'Nothing to choose from yet.'}</p>}
@@ -144,6 +150,22 @@ function FilterPill({ icon: Icon, label, items, value, onChange, freeText = fals
         </div>
       )}
     </div>
+  );
+}
+
+/** Small box to open a form's leads by its Meta form ID. Pasted text such as "f:1234567890" is reduced to the number. */
+function FormIdFilter({ value, onChange }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  const apply = (e) => { e.preventDefault(); if (v !== value) onChange(v); };
+  return (
+    <form onSubmit={apply} role="search" className={cn('flex h-10 items-center rounded-lg border bg-white text-[13px] focus-within:border-primary lg:h-9', value ? 'border-primary/40 text-primary' : 'border-line-field text-slate-700')}>
+      <Hash aria-hidden className="ml-2.5 h-4 w-4 shrink-0 opacity-70" />
+      <input value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 32))} inputMode="numeric" autoComplete="off" aria-label="Form ID" placeholder="Form ID"
+        className="h-full w-[150px] bg-transparent px-2 text-[16px] tabular-nums outline-none sm:text-[13px]" />
+      {v && v !== value && <button type="submit" aria-label="Show leads for this form ID" className="flex h-full w-8 shrink-0 items-center justify-center rounded-r-lg hover:bg-primary/10"><Search className="h-3.5 w-3.5" /></button>}
+      {value && v === value && <button type="button" onClick={() => onChange('')} aria-label="Remove form ID filter" className="flex h-full w-8 shrink-0 items-center justify-center rounded-r-lg hover:bg-primary/10"><X className="h-3.5 w-3.5" /></button>}
+    </form>
   );
 }
 
@@ -197,7 +219,12 @@ export function MetaChannelV3() {
   const pageForms = (forms || []).filter((f) => all || f.pageId === pageId);
   const sum = (k) => (pages || []).reduce((n, p) => n + Number(p[k] || 0), 0);
   const counts = { leads: pages ? (all ? sum('total') : pages.find((p) => p.id === pageId)?.total) : undefined, junk: junkCount, forms: forms ? pageForms.length : undefined };
-  const formItems = pageForms.map((f) => ({ id: f.formId, name: String(f.name || f.formId), total: Number(f.total || 0), lastLeadAt: f.lastLeadAt })).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  const formItems = pageForms.map((f) => ({ id: f.formId, code: String(f.formId), name: String(f.name || f.formId), metaLeads: f.metaLeads, total: Number(f.total || 0), lastLeadAt: f.lastLeadAt })).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  // An ID typed by hand may belong to another Page: move to that Page, or the Page filter would hide its leads.
+  const pickFormId = (id) => {
+    const owner = id && (forms || []).find((f) => f.formId === id)?.pageId;
+    set({ formId: id, metaCampaign: '', adSet: '', ad: '', ...(owner && pageId && owner !== pageId ? { pageId: owner } : {}) });
+  };
   const filtered = formId || source || AD_LEVELS.some((l) => sel[l.key]);
 
   if (isLoading) return <div className="space-y-4" aria-label="Loading"><Skeleton className="h-28 w-full rounded-[10px]" /><Skeleton className="h-64 w-full rounded-[10px]" /></div>;
@@ -207,6 +234,7 @@ export function MetaChannelV3() {
     <FilterRow onClear={filtered ? () => set({ formId: '', source: '', metaCampaign: '', adSet: '', ad: '' }) : null}>
       <PlatformSwitch value={source} onChange={(v) => set({ source: v, metaCampaign: '', adSet: '', ad: '' })} />
       <FilterPill icon={FileText} label="Form" items={formItems} value={formId} onChange={(v) => set({ formId: v, metaCampaign: '', adSet: '', ad: '' })} />
+      <FormIdFilter value={formId} onChange={pickFormId} />
       {AD_LEVELS.map((l) => (
         <FilterPill key={l.key} icon={AD_ICONS[l.key]} label={l.label} value={sel[l.key]} items={(facets?.[l.facet] || []).map((i) => ({ ...i, id: String(i.name), name: String(i.name) }))}
           onChange={(v) => set({ [l.key]: v, ...Object.fromEntries(l.clears.map((k) => [k, ''])) })} />

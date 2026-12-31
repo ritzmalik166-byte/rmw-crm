@@ -25,7 +25,7 @@ export function useMetaLeadForms(params = {}) {
  */
 export function MetaLeadFormsList({ params, compact = false, limit, pageId }) {
   const { data, isLoading } = useMetaLeadForms(params);
-  if (isLoading) return <TableSkeleton rows={4} cols={compact ? 3 : 6} />;
+  if (isLoading) return <TableSkeleton rows={4} cols={compact ? 3 : 9} />;
   const all = pageId ? (data || []).filter((f) => f.pageId === pageId) : data || [];
   const rows = limit ? all.slice(0, limit) : all;
   if (!rows.length) {
@@ -62,11 +62,13 @@ export function MetaLeadFormsList({ params, compact = false, limit, pageId }) {
             <div className="min-w-0">
               <Link href={formLeadsHref(f.formId)} className="font-medium text-primary [overflow-wrap:anywhere] hover:underline">{f.name}</Link>
               {f.pageName && <p className="text-[11px] text-slate-500 [overflow-wrap:anywhere]">{f.pageName}</p>}
+              <p className="text-[11px] tabular-nums text-slate-500">ID {f.formId}</p>
             </div>
             {f.status && <Badge variant={f.status === 'ACTIVE' ? 'success' : 'secondary'}>{f.status.toLowerCase()}</Badge>}
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 tabular-nums">
             <span><b className="font-semibold text-slate-800">{f.total}</b> leads</span>
+            {f.metaLeads != null && <span>{f.metaLeads} in Meta</span>}
             <span>{f.newLeads} new</span>
             <span className={cn(f.unassigned && 'text-amber-700')}>{f.unassigned} unassigned</span>
             <span>{f.converted} converted</span>
@@ -79,7 +81,7 @@ export function MetaLeadFormsList({ params, compact = false, limit, pageId }) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Lead form</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Leads</TableHead>
+          <TableHead>Lead form</TableHead><TableHead>Form ID</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Leads</TableHead><TableHead className="text-right" title="Lead count reported by Meta">In Meta</TableHead>
           <TableHead className="text-right">New</TableHead><TableHead className="text-right">Unassigned</TableHead>
           <TableHead className="text-right">Converted</TableHead><TableHead>Last lead</TableHead>
         </TableRow>
@@ -91,8 +93,10 @@ export function MetaLeadFormsList({ params, compact = false, limit, pageId }) {
               <Link href={formLeadsHref(f.formId)} className="block truncate font-medium text-primary hover:underline" title={f.name}>{f.name}</Link>
               {f.pageName && <p className="truncate text-[11px] text-slate-500">{f.pageName}</p>}
             </TableCell>
+            <TableCell className="select-all whitespace-nowrap text-[12px] tabular-nums text-slate-600">{f.formId}</TableCell>
             <TableCell>{f.status ? <Badge variant={f.status === 'ACTIVE' ? 'success' : 'secondary'}>{f.status.toLowerCase()}</Badge> : '—'}</TableCell>
             <TableCell className="text-right font-semibold tabular-nums">{f.total}</TableCell>
+            <TableCell className="text-right tabular-nums text-slate-500">{f.metaLeads ?? '—'}</TableCell>
             <TableCell className="text-right tabular-nums">{f.newLeads}</TableCell>
             <TableCell className={cn('text-right tabular-nums', f.unassigned && 'text-amber-700')}>{f.unassigned}</TableCell>
             <TableCell className="text-right tabular-nums">{f.converted}</TableCell>
